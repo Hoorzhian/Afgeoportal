@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Click any location in Afghanistan and get open geodata for free.">
+  <meta property="og:title" content="Afghanistan GeoUrban Lab">
+  <meta property="og:description" content="Open geodata for Afghanistan — click a place, get its data.">
+  <meta property="og:image" content="og_image.png">
+  <title>Afghanistan GeoUrban Lab</title>
+
+  <!-- MapLibre's own stylesheet (the map's built-in controls need it) -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <!-- Your stylesheet -->
+  <link href="styler.css" rel="stylesheet">
+  <link href="icon.png" rel="icon">
+</head>
+
+<body>
+  <main id="app">
+
+    <!-- The map fills this div. MapLibre draws onto it via JS. -->
+    <div id="map"></div>
+
+    <!-- The side panel: title, basemap switcher, legend, and results -->
+    <aside id="panel">
+
+      <div class="brand">
+        <div class="bar"></div>
+        <h3>Afghanistan open Geospatial data hub</h3>
+        <p>!برای دریافت دیتا روی موقعیت مورد نظر خود کلیک کنید</p>
+      </div>
+
+      <div class="basemaps">
+        <button data-base="topo">توپوگرافی</button>
+        <button data-base="imagery">ماهواره</button>
+        <button data-base="streets">جاده ها</button>
+      </div>
+
+      <!-- legend (built from the catalog by JS) -->
+      <div id="legend"></div>
+
+      <!-- results for the clicked location -->
+      <div id="results">
+        <p class="hint">Nothing selected yet — click a point on the map.</p>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- MapLibre library (must load before your script that uses it) -->
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <!-- Your script -->
+  <script src="app.js"></script>
+</body>
+</html>
