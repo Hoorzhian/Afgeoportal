@@ -1,271 +1,675 @@
-// ===== language state + dictionaries =====
-let lang = "en";
+/* ============================================================
+   afgeohub — app.js
+   Sections:
+   1. Config (basemaps) + state
+   2. Catalog (datasets + metadata)
+   3. Map init + built-in controls
+   4. i18n helpers + language switch
+   5. Active-layer registry  (add / draw / redraw-on-basemap-switch)
+   6. Catalog UI + detail/download hub
+   7. Active-layers panel (toggle / opacity / reorder)
+   8. Identify (click -> queryRenderedFeatures)
+   9. Map tools (measure line/area, draw+export AOI, coordinates)
+   10. UI wiring (intro, loading, sidebar, tabs, basemap gallery)
+   ============================================================ */
 
-const i18n = {
-  en: {
-    brand: "AF GeoPortal",
-    search: "Search datasets…",
-    show: "show",
-    download: "download",
-    here: "Available here",
-    basemaps: { imagery: "Imagery", topo: "Topo", streets: "Streets" }
-  },
-  fa: {
-    brand: "جیوپورتال افغانستان",
-    search: "جستجوی داده‌ها…",
-    show: "نمایش",
-    download: "دانلود",
-    here: "داده‌های موجود در این نقطه",
-    basemaps: { imagery: "تصاویر ماهواره‌ای", topo: "توپوگرافی", streets: "نقشه سرک‌ها" }
-  }
+/* ---------- 1. Config + state ---------- */
+const BASEMAPS = {
+  dark:    { label:{en:"Dark",      fa:"تیره"},   sw:"#0d1726", style:"https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" },
+  light:   { label:{en:"Light",     fa:"روشن"},   sw:"#e8eef6", style:"https://basemaps.cartocdn.com/gl/positron-gl-style/style.json" },
+  voyager: { label:{en:"Streets",   fa:"خیابان"}, sw:"#b9c6cf", style:"https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json" },
+  sat:     { label:{en:"Satellite", fa:"ماهواره"}, sw:"#3a4a2a", style:rasterStyle(
+              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+              "Tiles © Esri") }
 };
 
-// pick the right language from a {en, fa} field (falls back to English)
-function L(field) {
-  if (field && typeof field === "object") return field[lang] || field.en;
-  return field;
+function rasterStyle(tiles, attribution){
+  return {
+    version:8,
+    sources:{ r:{ type:"raster", tiles:[tiles], tileSize:256, attribution } },
+    layers:[{ id:"r", type:"raster", source:"r" }]
+  };
 }
 
-// ===== basemap style definitions =====
-const basemaps = {
-  topo:    { version: 8, sources: { base: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"],  tileSize: 256 } }, layers: [{ id: "base", type: "raster", source: "base" }] },
-  imagery: { version: 8, sources: { base: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],    tileSize: 256 } }, layers: [{ id: "base", type: "raster", source: "base" }] },
-  streets: { version: 8, sources: { base: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"], tileSize: 256 } }, layers: [{ id: "base", type: "raster", source: "base" }] }
+const state = {
+  lang: "en",
+  basemap: "dark",
+  tool: null,          // null | 'line' | 'area' | 'aoi'
+  aoiGeoJSON: null
 };
 
-// ===== create the map =====
-const map = new maplibregl.Map({
-  container: "map",
-  style: basemaps["imagery"],
-  center: [69.17, 34.52],
-  zoom: 11
+/* ---------- 2. Catalog ---------- */
+// geometry: 'line' | 'fill' | 'circle'  (auto-detected if omitted)
+const catalog = [];
+function addToCatalog(entry){ catalog.push(entry); return entry; }
+
+addToCatalog({
+  file:"brt.geojson",
+  title:{en:"BRT Line", fa:"خط بی‌آر‌تی"},
+  description:{en:"Bus Rapid Transit corridor in Kabul.", fa:"کریدور حمل‌ونقل سریع اتوبوس در کابل."},
+  category:{en:"Transport", fa:"حمل‌ونقل"},
+  geometry:"line", color:"#e07b2a", width:3, popField:"name",
+  source:{en:"Afghanistan GeoUrban Lab", fa:"آزمایشگاه جیو-اربن افغانستان"},
+  license:"CC-BY 4.0", formats:["GeoJSON"], download:""
+});
+addToCatalog({
+  file:"streets.geojson",
+  title:{en:"Street Network", fa:"شبکهٔ خیابان‌ها"},
+  description:{en:"Road and street centerlines.", fa:"محور خیابان‌ها و جاده‌ها."},
+  category:{en:"Transport", fa:"حمل‌ونقل"},
+  geometry:"line", color:"#4aa3ff", width:1.2, popField:"name",
+  source:{en:"OpenStreetMap", fa:"اوپن‌استریت‌مپ"},
+  license:"ODbL", formats:["GeoJSON"], download:"https://www.openstreetmap.org"
+});
+addToCatalog({
+  file:"geojson/kabulBoundary.geojson",
+  title:{en:"Kabul Boundary", fa:"مرز کابل"},
+  description:{en:"Administrative boundary of Kabul.", fa:"مرز اداری شهر کابل."},
+  category:{en:"Boundaries", fa:"مرزها"},
+  geometry:"fill", color:"#2f9e76", width:2, popField:"name",
+  source:{en:"Afghanistan GeoUrban Lab", fa:"آزمایشگاه جیو-اربن افغانستان"},
+  license:"CC-BY 4.0", formats:["GeoJSON"], download:""
+});
+addToCatalog({
+  file:"geojson/kabulGozars.geojson",
+  title:{en:"Gozars (Neighborhood Units)", fa:"گذرها"},
+  description:{en:"Gozar-level neighborhood units of Kabul.", fa:"واحدهای محله‌ای (گذر) کابل."},
+  category:{en:"Administrative", fa:"اداری"},
+  geometry:"fill", color:"#9b6bd6", width:1, popField:"name",
+  source:{en:"Afghanistan GeoUrban Lab", fa:"آزمایشگاه جیو-اربن افغانستان"},
+  license:"CC-BY 4.0", formats:["GeoJSON"], download:""
 });
 
-// ===== basemap switcher =====
-const buttons = document.querySelectorAll(".basemaps button");
-for (const btn of buttons) {
-  btn.addEventListener("click", () => {
-    map.setStyle(basemaps[btn.dataset.base]);
-    for (const b of buttons) b.classList.remove("active");
-    btn.classList.add("active");
+/* ---------- 3. Map init ---------- */
+const map = new maplibregl.Map({
+  container:"map",
+  style:BASEMAPS[state.basemap].style,
+  center:[69.17, 34.52],
+  zoom:10,
+  hash:true,
+  attributionControl:{ compact:true }
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), "top-right");
+map.addControl(new maplibregl.GeolocateControl({ trackUserLocation:true }), "top-right");
+map.addControl(new maplibregl.FullscreenControl(), "top-right");
+map.addControl(new maplibregl.ScaleControl({ unit:"metric" }), "bottom-left");
+
+/* ---------- 4. i18n ---------- */
+function L(field){ return (field && (field[state.lang] || field.en)) || ""; }
+
+function applyI18n(){
+  const fa = state.lang === "fa";
+  document.documentElement.lang = fa ? "fa" : "en";
+  document.documentElement.dir  = fa ? "rtl" : "ltr";
+  document.querySelectorAll("[data-en]").forEach(el=>{
+    el.textContent = fa ? el.dataset.fa : el.dataset.en;
   });
+  document.querySelectorAll("[data-en-ph]").forEach(el=>{
+    el.placeholder = fa ? el.dataset.faPh : el.dataset.enPh;
+  });
+  document.querySelectorAll("[data-en-t]").forEach(el=>{
+    el.title = fa ? el.dataset.faT : el.dataset.enT;
+  });
+  buildCatalog(document.getElementById("search").value);
+  buildActiveLayers();
 }
 
-// ===== the catalog: bilingual (en / fa) title, description, category =====
-const catalog = [
-  { file: "brt.geojson",
-    title:       { en: "Kabul BRT Routes",      fa: "خطوط بی‌آرتی کابل" },
-    description: { en: "9 bus rapid transit corridors", fa: "۹ کریدور حمل‌ونقل سریع" },
-    category:    { en: "Transport",             fa: "ترانسپورت" },
-    geometry: "line", color: "#f2a93b", width: 3, popField: "Route_Name", download: null },
-
-  { file: "streets.geojson",
-    title:       { en: "Kabul Street Network",  fa: "شبکه سرک‌های کابل" },
-    description: { en: "City road centerlines", fa: "سرک‌های اصلی شهر" },
-    category:    { en: "Transport",             fa: "ترانسپورت" },
-    geometry: "line", color: "#5fec34", width: 1, popField: null, download: null },
-
-  { file: "provinces.geojson",
-    title:       { en: "Afghanistan Provinces", fa: "ولایات افغانستان" },
-    description: { en: "34 provincial boundaries (geoBoundaries ADM1)", fa: "۳۴ مرز ولایتی" },
-    category:    { en: "Boundaries",            fa: "حدود اداری" },
-    geometry: "fill", color: "#8e5cf2", width: 1, popField: "shapeName",
-    download: "https://data.humdata.org/dataset/geoboundaries-admin-boundaries-for-afghanistan" },
-
-  
-];
-
-// ===== add to catalog (object in, entry out) =====
-function addToCatalog(entry) {
-  if (!entry.file || !entry.title) { console.error("addToCatalog: file and title are required"); return; }
-  catalog.push(entry);
-  return entry;
+function setLanguage(next){
+  state.lang = next;
+  document.querySelectorAll(".lang-switch button").forEach(b=>
+    b.classList.toggle("active", b.dataset.lang === next));
+  applyI18n();
 }
 
-// ===== draw one dataset (lines / polygons / points) =====
-function addDataset(d) {
-  const sourceID = d.file;
-  const layerID  = d.file + "-layer";
+/* ---------- 5. Active-layer registry ---------- */
+// id -> { entry, data, geom, opacity, visible, srcId, layerId }
+const active = new Map();
+let layerSeq = 0;
 
-  function draw() {
-    if (!map.getSource(sourceID)) {
-      map.addSource(sourceID, { type: "geojson", data: d.file });
+async function addLayerFromCatalog(entry){
+  // already added? -> just zoom to it
+  for (const rec of active.values()){
+    if (rec.entry === entry){ zoomTo(rec); return rec; }
+  }
+  const data = await fetch(entry.file).then(r=>{
+    if(!r.ok) throw new Error(entry.file+" "+r.status);
+    return r.json();
+  });
+  const geom = entry.geometry || detectGeom(data);
+  const id = "lyr_" + (layerSeq++);
+  const rec = {
+    entry, data, geom,
+    opacity: geom==="fill" ? 0.35 : 0.9,
+    visible: true,
+    srcId: "src_"+id,
+    layerId: id
+  };
+  active.set(id, rec);
+  drawRec(rec);
+  zoomTo(rec);
+  buildActiveLayers();
+  buildCatalog(document.getElementById("search").value); // refresh card button states
+  return rec;
+}
 
-      if (d.geometry === "fill") {
-        map.addLayer({ id: layerID, type: "fill", source: sourceID,
-          paint: { "fill-color": d.color, "fill-opacity": 0.4 } });
-      } else if (d.geometry === "circle") {
-        map.addLayer({ id: layerID, type: "circle", source: sourceID,
-          paint: { "circle-radius": 5, "circle-color": d.color,
-                   "circle-stroke-width": 1, "circle-stroke-color": "#ffffff" } });
-      } else {
-        map.addLayer({ id: layerID, type: "line", source: sourceID,
-          paint: { "line-width": d.width, "line-color": d.color } });
-      }
+function detectGeom(fc){
+  const f = (fc.features || [])[0];
+  const t = f && f.geometry && f.geometry.type || "";
+  if (t.includes("Polygon")) return "fill";
+  if (t.includes("Line"))    return "line";
+  return "circle";
+}
+
+// Draw one record's source + layer (idempotent — safe to call after a basemap switch)
+function drawRec(rec){
+  if (!map.getSource(rec.srcId)){
+    map.addSource(rec.srcId, { type:"geojson", data:rec.data });
+  }
+  if (!map.getLayer(rec.layerId)){
+    const c = rec.entry.color || "#2f9e76";
+    let layer;
+    if (rec.geom === "fill"){
+      layer = { id:rec.layerId, type:"fill", source:rec.srcId,
+        paint:{ "fill-color":c, "fill-opacity":rec.opacity, "fill-outline-color":c } };
+    } else if (rec.geom === "line"){
+      layer = { id:rec.layerId, type:"line", source:rec.srcId,
+        layout:{ "line-cap":"round", "line-join":"round" },
+        paint:{ "line-color":c, "line-width":rec.entry.width||2, "line-opacity":rec.opacity } };
+    } else {
+      layer = { id:rec.layerId, type:"circle", source:rec.srcId,
+        paint:{ "circle-color":c, "circle-radius":5, "circle-opacity":rec.opacity,
+                "circle-stroke-width":1, "circle-stroke-color":"#0d1726" } };
     }
+    map.addLayer(layer);
   }
-
-  if (map.isStyleLoaded()) draw();
-  map.on("styledata", draw);
-
-  // click → popup card (per-feature), in the current language
-  map.on("click", layerID, (e) => {
-    const props = e.features[0].properties;
-    let html = "<b>" + L(d.title) + "</b>";
-    if (d.popField && props[d.popField]) html += "<br>" + props[d.popField];
-    if (d.download) html += "<br><a href='" + d.download + "' target='_blank'>⬇ " + i18n[lang].download + "</a>";
-    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
-  });
+  if (!rec.bound){ bindLayerPopup(rec); rec.bound = true; }  // bind once, survives basemap redraws
+  setRecVisible(rec, rec.visible);
 }
 
-// ===== one-call loader: fetch, detect geometry, store, draw, refresh =====
-async function loadLayer(file) {
-  const response = await fetch(file);
-  const data = await response.json();
-
-  const geomType = data.features[0].geometry.type;
-  let geometry;
-  if (geomType.includes("Polygon"))    geometry = "fill";
-  else if (geomType.includes("Point")) geometry = "circle";
-  else                                 geometry = "line";
-
-  const name = file.replace(".geojson", "");
-  const d = addToCatalog({
-    file,
-    title:       { en: name, fa: name },
-    description: { en: "",   fa: "" },
-    category:    { en: "Other", fa: "سایر" },
-    geometry,
-    color: "#" + Math.floor(Math.random() * 16777215).toString(16).padStart(6, "0"),
-    width: 1, popField: null, download: null
-  });
-
-  addDataset(d);
-  buildCatalog();
-}
-
-// ===== build the catalogue, grouped by category, in the current language =====
-function buildCatalog(filter = "") {
-  const container = document.getElementById("catalog");
-  container.innerHTML = "";
-  const term = filter.trim().toLowerCase();
-
-  const groups = {};
-  for (const d of catalog) {
-    const haystack = (L(d.title) + " " + (L(d.description) || "")).toLowerCase();
-    if (term && !haystack.includes(term)) continue;
-    const key = d.category.en;                 // stable grouping key
-    if (!groups[key]) groups[key] = { label: L(d.category), items: [] };
-    groups[key].items.push(d);
-  }
-
-  for (const key of Object.keys(groups)) {
-    const section = document.createElement("div");
-    section.className = "cat";
-
-    const header = document.createElement("div");
-    header.className = "cat-header";
-    header.textContent = groups[key].label;
-    header.addEventListener("click", () => section.classList.toggle("collapsed"));
-    section.appendChild(header);
-
-    const list = document.createElement("div");
-    list.className = "cat-list";
-    for (const d of groups[key].items) list.appendChild(buildCard(d));
-    section.appendChild(list);
-
-    container.appendChild(section);
-  }
-}
-
-// ===== build one dataset card =====
-function buildCard(d) {
-  const layerID = d.file + "-layer";
-  const card = document.createElement("div");
-  card.className = "card";
-
-  const visible = map.getLayer(layerID)
-    ? map.getLayoutProperty(layerID, "visibility") !== "none"
-    : true;
-  if (!visible) card.classList.add("off");
-
-  const desc = L(d.description);
-  card.innerHTML =
-    '<div class="card-top">' +
-      '<span class="swatch" style="background:' + d.color + '"></span>' +
-      '<span class="card-title">' + L(d.title) + '</span>' +
-      '<span class="badge">' + d.geometry + '</span>' +
-    '</div>' +
-    (desc ? '<div class="card-desc">' + desc + '</div>' : '') +
-    '<div class="card-actions">' +
-      '<label class="toggle"><input type="checkbox" ' + (visible ? "checked" : "") + '> ' + i18n[lang].show + '</label>' +
-      (d.download ? '<a class="dl" href="' + d.download + '" target="_blank">⬇ ' + i18n[lang].download + '</a>' : '') +
-    '</div>';
-
-  const checkbox = card.querySelector('input[type="checkbox"]');
-  checkbox.addEventListener("change", () => {
-    if (!map.getLayer(layerID)) return;
-    map.setLayoutProperty(layerID, "visibility", checkbox.checked ? "visible" : "none");
-    card.classList.toggle("off", !checkbox.checked);
-  });
-
-  return card;
-}
-
-// ===== switch language: flip direction, re-label the UI, re-render =====
-const langButtons = document.querySelectorAll(".langs button");
-for (const lb of langButtons) {
-  lb.addEventListener("click", () => setLanguage(lb.dataset.lang));
-}
-
-function setLanguage(next) {
-  lang = next;
-  document.documentElement.lang = lang;
-  document.documentElement.dir = (lang === "fa") ? "rtl" : "ltr";   // RTL for Dari
-
-  document.querySelector(".brand").textContent = i18n[lang].brand;
-  document.getElementById("search").placeholder = i18n[lang].search;
-  for (const btn of buttons) btn.textContent = i18n[lang].basemaps[btn.dataset.base];
-  for (const lb of langButtons) lb.classList.toggle("active", lb.dataset.lang === lang);
-
+function removeRec(id){
+  const rec = active.get(id); if(!rec) return;
+  if (map.getLayer(rec.layerId)) map.removeLayer(rec.layerId);
+  if (map.getSource(rec.srcId))  map.removeSource(rec.srcId);
+  active.delete(id);
+  buildActiveLayers();
   buildCatalog(document.getElementById("search").value);
 }
 
-// ===== search box filters the catalogue =====
-document.getElementById("search").addEventListener("input", (e) => {
-  buildCatalog(e.target.value);
+// Re-add every active layer after the basemap style is replaced
+map.on("styledata", ()=>{
+  if (!map.isStyleLoaded()) return;
+  active.forEach(rec => drawRec(rec));
+  if (sketch.coords.length || state.aoiGeoJSON) refreshSketchLayers();
 });
 
-// ===== initial load =====
-for (const d of catalog) addDataset(d);
-buildCatalog();
+function setRecVisible(rec, vis){
+  rec.visible = vis;
+  if (map.getLayer(rec.layerId))
+    map.setLayoutProperty(rec.layerId, "visibility", vis ? "visible" : "none");
+}
+function setRecOpacity(rec, op){
+  rec.opacity = op;
+  if (!map.getLayer(rec.layerId)) return;
+  const prop = rec.geom==="fill" ? "fill-opacity" : rec.geom==="line" ? "line-opacity" : "circle-opacity";
+  map.setPaintProperty(rec.layerId, prop, op);
+}
 
-// ===== map controls =====
-map.addControl(new maplibregl.NavigationControl(), "top-right");
-map.addControl(new maplibregl.ScaleControl());
+function zoomTo(rec){
+  try{
+    const bb = turf.bbox(rec.data);
+    map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]], { padding:60, maxZoom:15, duration:700 });
+  }catch(e){}
+}
 
-// ===== click anywhere → list which datasets are present =====
-map.on("click", (e) => {
-  const box = [
-    [e.point.x - 5, e.point.y - 5],
-    [e.point.x + 5, e.point.y + 5]
-  ];
-  const hits = map.queryRenderedFeatures(box);
+// per-feature popup (title from popField, graceful fallback)
+function bindLayerPopup(rec){
+  map.on("click", rec.layerId, (e)=>{
+    if (state.tool) return;            // tools take priority
+    const f = e.features[0]; if(!f) return;
+    const props = f.properties || {};
+    const title = props[rec.entry.popField] || L(rec.entry.title);
+    new maplibregl.Popup()
+      .setLngLat(e.lngLat)
+      .setHTML("<b>"+esc(title)+"</b>")
+      .addTo(map);
+  });
+  map.on("mouseenter", rec.layerId, ()=>{ if(!state.tool) map.getCanvas().style.cursor="pointer"; });
+  map.on("mouseleave", rec.layerId, ()=>{ if(!state.tool) map.getCanvas().style.cursor=""; });
+}
 
-  const sources = [];
-  for (const f of hits) sources.push(f.source);
+/* ---------- 6. Catalog UI + detail hub ---------- */
+function isActive(entry){
+  for (const rec of active.values()) if (rec.entry===entry) return rec;
+  return null;
+}
 
-  const unique = [];
-  for (const s of sources) if (!unique.includes(s)) unique.push(s);
+function buildCatalog(filter=""){
+  const box = document.getElementById("catalog");
+  box.innerHTML = "";
+  const q = filter.trim().toLowerCase();
+  const groups = {};
+  catalog.forEach(d=>{
+    const hay = (L(d.title)+" "+L(d.description)+" "+L(d.category)).toLowerCase();
+    if (q && !hay.includes(q)) return;
+    const g = L(d.category);
+    (groups[g] = groups[g] || []).push(d);
+  });
+  const keys = Object.keys(groups);
+  if (!keys.length){ box.innerHTML = '<div class="empty">—</div>'; return; }
+  keys.forEach(g=>{
+    const gd = document.createElement("div"); gd.className="cat-group";
+    gd.innerHTML = "<h4>"+esc(g)+"</h4>";
+    groups[g].forEach(d=> gd.appendChild(buildCard(d)));
+    box.appendChild(gd);
+  });
+}
 
-  const titles = [];
-  for (const each of unique) {
-    for (const d of catalog) {
-      if (each === d.file) titles.push(L(d.title));
-    }
+function buildCard(d){
+  const rec = isActive(d);
+  const el = document.createElement("div"); el.className="card";
+  el.innerHTML =
+    '<div class="ct"><span class="dot" style="background:'+d.color+'"></span>'+
+      '<div><div class="ctitle">'+esc(L(d.title))+'</div>'+
+      '<div class="cdesc">'+esc(L(d.description))+'</div></div></div>';
+  const btns = document.createElement("div"); btns.className="cbtns";
+
+  const add = document.createElement("button");
+  add.className = "mini-btn" + (rec ? " on" : "");
+  add.textContent = rec ? (state.lang==="fa"?"حذف":"Remove") : (state.lang==="fa"?"افزودن":"Add");
+  add.onclick = ()=> rec ? removeRecByEntry(d) : addLayerFromCatalog(d).catch(err=>alert(err.message));
+  btns.appendChild(add);
+
+  const det = document.createElement("button");
+  det.className = "mini-btn ghost";
+  det.textContent = state.lang==="fa" ? "جزئیات" : "Details";
+  det.onclick = ()=> openDetail(d);
+  btns.appendChild(det);
+
+  el.appendChild(btns);
+  return el;
+}
+
+function removeRecByEntry(entry){
+  for (const [id,rec] of active) if (rec.entry===entry){ removeRec(id); return; }
+}
+
+function openDetail(d){
+  document.getElementById("detailTitle").textContent = L(d.title);
+  const body = document.getElementById("detailBody");
+  const rec = isActive(d);
+  const tr = (en,fa)=> state.lang==="fa"?fa:en;
+  body.innerHTML =
+    row(tr("Description","توضیح"), esc(L(d.description))) +
+    row(tr("Category","دسته"),   esc(L(d.category))) +
+    row(tr("Source","منبع"),     esc(L(d.source))) +
+    row(tr("License","مجوز"),    esc(d.license||"—")) +
+    row(tr("Formats","قالب‌ها"), (d.formats||[]).map(f=>'<span class="fmt">'+esc(f)+'</span>').join("")) ;
+  const act = document.createElement("div"); act.className="detail-actions";
+
+  const addBtn = document.createElement("button");
+  addBtn.className = "mini-btn" + (rec?" on":"");
+  addBtn.textContent = rec ? tr("Remove from map","حذف از نقشه") : tr("Add to map","افزودن به نقشه");
+  addBtn.onclick = ()=>{ rec ? removeRecByEntry(d) : addLayerFromCatalog(d); openDetail(d); };
+  act.appendChild(addBtn);
+
+  if (rec){
+    const zb = document.createElement("button");
+    zb.className="mini-btn ghost"; zb.textContent = tr("Zoom to extent","بزرگ‌نمایی به محدوده");
+    zb.onclick = ()=> zoomTo(rec);
+    act.appendChild(zb);
   }
+  if (d.download){
+    const db = document.createElement("a");
+    db.className="mini-btn btn-download"; db.textContent = tr("Download source ↗","دانلود از منبع ↗");
+    db.href = d.download; db.target="_blank"; db.rel="noopener";
+    act.appendChild(db);
+  }
+  body.appendChild(act);
+  document.getElementById("detailPanel").classList.remove("hidden");
+}
+function row(label,val){ return '<div class="drow"><div class="dlabel">'+esc(label)+'</div><div class="dval">'+val+'</div></div>'; }
+document.getElementById("detailClose").onclick = ()=>
+  document.getElementById("detailPanel").classList.add("hidden");
 
-  if (titles.length === 0) return;
-  const html = "<b>" + i18n[lang].here + ":</b><br>" + titles.join("<br>");
-  new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
+/* ---------- 7. Active-layers panel ---------- */
+function buildActiveLayers(){
+  const box = document.getElementById("activeLayers");
+  box.innerHTML = "";
+  if (!active.size){
+    box.innerHTML = '<div class="empty">'+(state.lang==="fa"?"هنوز لایه‌ای افزوده نشده.":"No layers added yet.")+'</div>';
+    return;
+  }
+  // top of list = top of map -> iterate in reverse of draw order
+  const ids = [...active.keys()].reverse();
+  ids.forEach((id,i)=>{
+    const rec = active.get(id);
+    const row = document.createElement("div"); row.className="layer-row";
+
+    const top = document.createElement("div"); top.className="lr-top";
+    top.innerHTML = '<span class="dot" style="background:'+rec.entry.color+'"></span>'+
+                    '<span class="lname">'+esc(L(rec.entry.title))+'</span>';
+    const ctrls = document.createElement("div"); ctrls.className="lr-ctrls";
+
+    const up = document.createElement("button"); up.className="ord-btn"; up.textContent="↑";
+    up.onclick = ()=> reorder(id, +1);
+    const dn = document.createElement("button"); dn.className="ord-btn"; dn.textContent="↓";
+    dn.onclick = ()=> reorder(id, -1);
+    if (i===0) up.disabled = true;
+    if (i===ids.length-1) dn.disabled = true;
+
+    const chk = document.createElement("input"); chk.type="checkbox"; chk.className="chk"; chk.checked=rec.visible;
+    chk.onchange = ()=> setRecVisible(rec, chk.checked);
+
+    const rm = document.createElement("button"); rm.className="ord-btn"; rm.textContent="×";
+    rm.onclick = ()=> removeRec(id);
+
+    ctrls.append(up, dn, chk, rm);
+    top.appendChild(ctrls);
+    row.appendChild(top);
+
+    const opa = document.createElement("div"); opa.className="opa";
+    const sl = document.createElement("input"); sl.type="range"; sl.min=0; sl.max=1; sl.step=0.05; sl.value=rec.opacity;
+    const val = document.createElement("span"); val.textContent = Math.round(rec.opacity*100)+"%";
+    sl.oninput = ()=>{ setRecOpacity(rec, +sl.value); val.textContent = Math.round(sl.value*100)+"%"; };
+    opa.append(sl, val);
+    row.appendChild(opa);
+
+    box.appendChild(row);
+  });
+}
+
+// move a layer up (+1 = toward top/front) or down in draw order
+function reorder(id, dir){
+  const order = [...active.keys()];        // draw order: last = front
+  const idx = order.indexOf(id);
+  const swap = idx + dir;
+  if (swap < 0 || swap >= order.length) return;
+  // rebuild the Map in the new order
+  [order[idx], order[swap]] = [order[swap], order[idx]];
+  const rebuilt = new Map();
+  order.forEach(k=> rebuilt.set(k, active.get(k)));
+  active.clear(); order.forEach(k=> active.set(k, rebuilt.get(k)));
+  // apply on the map: move each layer to the front in order
+  order.forEach(k=>{ const r=active.get(k); if(map.getLayer(r.layerId)) map.moveLayer(r.layerId); });
+  buildActiveLayers();
+}
+
+/* ---------- 8. Identify ---------- */
+map.on("click", (e)=>{
+  if (state.tool) return;                 // tools own the clicks
+  const layerIds = [...active.values()].filter(r=>r.visible && map.getLayer(r.layerId)).map(r=>r.layerId);
+  if (!layerIds.length) return;
+  const feats = map.queryRenderedFeatures(e.point, { layers:layerIds });
+  if (!feats.length){ document.getElementById("infoPanel").classList.add("hidden"); return; }
+  showInfo(feats.slice(0,5));
 });
+function showInfo(feats){
+  const body = document.getElementById("infoBody");
+  body.innerHTML = "";
+  feats.forEach((f,i)=>{
+    if (feats.length>1){
+      const sep = document.createElement("div"); sep.className="info-feat-sep";
+      sep.textContent = (state.lang==="fa"?"عارضهٔ ":"Feature ")+(i+1);
+      body.appendChild(sep);
+    }
+    const props = f.properties || {};
+    const keys = Object.keys(props);
+    if (!keys.length){
+      const d=document.createElement("div"); d.className="kv";
+      d.innerHTML='<span class="v">'+(state.lang==="fa"?"بدون صفت":"No attributes")+'</span>';
+      body.appendChild(d);
+    }
+    keys.forEach(k=>{
+      const d=document.createElement("div"); d.className="kv";
+      d.innerHTML='<span class="k">'+esc(k)+'</span><span class="v">'+esc(String(props[k]))+'</span>';
+      body.appendChild(d);
+    });
+  });
+  document.getElementById("infoPanel").classList.remove("hidden");
+}
+document.getElementById("infoClose").onclick = ()=>
+  document.getElementById("infoPanel").classList.add("hidden");
+
+/* ---------- 9. Map tools ---------- */
+// one shared "sketch" source drives measure + AOI drawing
+const sketch = { coords:[], dragging:false };
+
+function ensureSketch(){
+  if (!map.getSource("sketch-src")){
+    map.addSource("sketch-src", { type:"geojson", data:emptyFC() });
+  }
+  if (!map.getLayer("sketch-fill")){
+    map.addLayer({ id:"sketch-fill", type:"fill", source:"sketch-src",
+      filter:["==","$type","Polygon"],
+      paint:{ "fill-color":"#e07b2a", "fill-opacity":0.15 } });
+  }
+  if (!map.getLayer("sketch-line")){
+    map.addLayer({ id:"sketch-line", type:"line", source:"sketch-src",
+      paint:{ "line-color":"#e07b2a", "line-width":2, "line-dasharray":[2,1] } });
+  }
+  if (!map.getLayer("sketch-pts")){
+    map.addLayer({ id:"sketch-pts", type:"circle", source:"sketch-src",
+      filter:["==","$type","Point"],
+      paint:{ "circle-radius":4, "circle-color":"#fff", "circle-stroke-color":"#e07b2a", "circle-stroke-width":2 } });
+  }
+}
+function emptyFC(){ return { type:"FeatureCollection", features:[] }; }
+
+function refreshSketchLayers(){
+  ensureSketch();
+  const feats = [];
+  const pts = sketch.coords;
+  // vertices
+  pts.forEach(c=> feats.push({ type:"Feature", geometry:{ type:"Point", coordinates:c }, properties:{} }));
+  if (state.tool === "line" && pts.length>=2){
+    feats.push({ type:"Feature", geometry:{ type:"LineString", coordinates:pts }, properties:{} });
+  }
+  if (state.tool === "area" && pts.length>=2){
+    const ring = pts.length>=3 ? pts.concat([pts[0]]) : pts;
+    feats.push({ type:"Feature",
+      geometry: pts.length>=3 ? { type:"Polygon", coordinates:[ring] } : { type:"LineString", coordinates:pts },
+      properties:{} });
+  }
+  if (state.aoiGeoJSON){ feats.push(state.aoiGeoJSON); }
+  map.getSource("sketch-src").setData({ type:"FeatureCollection", features:feats });
+}
+
+function startTool(tool){
+  if (state.tool === tool){ stopTool(); return; }
+  stopTool();
+  state.tool = tool;
+  sketch.coords = [];
+  if (tool !== "aoi") state.aoiGeoJSON = null;
+  ensureSketch(); refreshSketchLayers();
+  document.querySelectorAll(".tool-btn").forEach(b=>
+    b.classList.toggle("active", b.dataset.tool===tool));
+  map.getCanvas().style.cursor = "crosshair";
+
+  const hint = document.getElementById("toolHint");
+  hint.classList.remove("hidden");
+  document.getElementById("toolResult").textContent = "";
+  document.getElementById("toolExport").classList.toggle("hidden", tool!=="aoi" || !state.aoiGeoJSON);
+  setHintText(tool);
+
+  if (tool === "aoi"){
+    map.dragPan.disable();
+    map.on("mousedown", aoiDown);
+  } else {
+    map.on("click", toolClick);
+    map.on("dblclick", toolDblClick);
+    map.doubleClickZoom.disable();
+  }
+}
+function setHintText(tool){
+  const fa = state.lang==="fa";
+  const t = { line: fa?"روی نقشه کلیک کنید تا مسیر اندازه‌گیری شود. دوبار کلیک = پایان.":"Click to add points. Double-click to finish.",
+              area: fa?"روی نقشه کلیک کنید تا چندضلعی ساخته شود. دوبار کلیک = پایان.":"Click to add polygon points. Double-click to finish.",
+              aoi:  fa?"بکشید تا یک مستطیل محدوده ترسیم شود.":"Drag to draw a rectangle AOI." }[tool];
+  document.getElementById("toolHintText").textContent = t;
+}
+function stopTool(){
+  state.tool = null;
+  map.off("click", toolClick);
+  map.off("dblclick", toolDblClick);
+  map.off("mousedown", aoiDown);
+  map.dragPan.enable();
+  map.doubleClickZoom.enable();
+  map.getCanvas().style.cursor = "";
+  document.querySelectorAll(".tool-btn").forEach(b=> b.classList.remove("active"));
+}
+function clearTool(){
+  stopTool();
+  sketch.coords = [];
+  state.aoiGeoJSON = null;
+  if (map.getSource("sketch-src")) map.getSource("sketch-src").setData(emptyFC());
+  document.getElementById("toolHint").classList.add("hidden");
+}
+
+// measure clicks
+function toolClick(e){
+  sketch.coords.push([e.lngLat.lng, e.lngLat.lat]);
+  refreshSketchLayers();
+  updateMeasureResult();
+}
+function toolDblClick(e){
+  // drop the duplicate point dblclick adds, then finalize
+  if (sketch.coords.length) sketch.coords.pop();
+  refreshSketchLayers();
+  updateMeasureResult();
+  stopTool();
+}
+function updateMeasureResult(){
+  const pts = sketch.coords;
+  let txt = "";
+  if (state.tool==="line" && pts.length>=2){
+    const km = turf.length(turf.lineString(pts), {units:"kilometers"});
+    txt = (state.lang==="fa"?"طول: ":"Length: ") + fmtLen(km);
+  } else if (state.tool==="area" && pts.length>=3){
+    const poly = turf.polygon([pts.concat([pts[0]])]);
+    txt = (state.lang==="fa"?"مساحت: ":"Area: ") + fmtArea(turf.area(poly));
+  }
+  document.getElementById("toolResult").textContent = txt;
+}
+
+// AOI rectangle drag
+let aoiStart = null;
+function aoiDown(e){
+  aoiStart = [e.lngLat.lng, e.lngLat.lat];
+  sketch.dragging = true;
+  map.on("mousemove", aoiMove);
+  map.once("mouseup", aoiUp);
+}
+function aoiMove(e){
+  if (!sketch.dragging) return;
+  state.aoiGeoJSON = bboxPoly(aoiStart, [e.lngLat.lng, e.lngLat.lat]);
+  refreshSketchLayers();
+}
+function aoiUp(e){
+  sketch.dragging = false;
+  map.off("mousemove", aoiMove);
+  state.aoiGeoJSON = bboxPoly(aoiStart, [e.lngLat.lng, e.lngLat.lat]);
+  refreshSketchLayers();
+  const a = turf.area(state.aoiGeoJSON);
+  document.getElementById("toolResult").textContent =
+    (state.lang==="fa"?"مساحت محدوده: ":"AOI area: ") + fmtArea(a);
+  document.getElementById("toolExport").classList.remove("hidden");
+  stopTool();
+}
+function bboxPoly(a,b){
+  const x1=Math.min(a[0],b[0]), x2=Math.max(a[0],b[0]);
+  const y1=Math.min(a[1],b[1]), y2=Math.max(a[1],b[1]);
+  return { type:"Feature", properties:{ name:"AOI" },
+    geometry:{ type:"Polygon", coordinates:[[[x1,y1],[x2,y1],[x2,y2],[x1,y2],[x1,y1]]] } };
+}
+
+// tool buttons + banner
+document.querySelectorAll(".tool-btn").forEach(b=>
+  b.onclick = ()=> startTool(b.dataset.tool));
+document.getElementById("toolFinish").onclick = ()=>{
+  if (state.tool && state.tool!=="aoi" && sketch.coords.length) updateMeasureResult();
+  stopTool();
+};
+document.getElementById("toolCancel").onclick = clearTool;
+document.getElementById("toolExport").onclick = ()=>{
+  if (!state.aoiGeoJSON) return;
+  downloadJSON({ type:"FeatureCollection", features:[state.aoiGeoJSON] }, "afgeohub_aoi.geojson");
+};
+
+/* coordinate readout */
+map.on("mousemove", (e)=>{
+  document.getElementById("coordText").textContent =
+    e.lngLat.lng.toFixed(5) + ", " + e.lngLat.lat.toFixed(5);
+});
+
+/* ---------- helpers ---------- */
+function fmtLen(km){ return km<1 ? Math.round(km*1000)+" m" : km.toFixed(2)+" km"; }
+function fmtArea(m2){
+  if (m2 < 1e4) return Math.round(m2)+" m²";
+  if (m2 < 1e6) return (m2/1e4).toFixed(2)+" ha";
+  return (m2/1e6).toFixed(2)+" km²";
+}
+function downloadJSON(obj, name){
+  const blob = new Blob([JSON.stringify(obj,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(url);
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+
+/* ---------- 10. UI wiring ---------- */
+// intro
+document.getElementById("introBtn").onclick = ()=>{
+  document.getElementById("intro").classList.add("hidden");
+  setTimeout(()=> map.resize(), 350);
+};
+// loading overlay
+function hideLoading(){ document.getElementById("loading").classList.add("hidden"); }
+map.on("load", ()=>{ hideLoading(); buildCatalog(); buildActiveLayers(); });
+map.on("idle", hideLoading);
+setTimeout(hideLoading, 5000);
+
+// sidebar toggle
+document.getElementById("sidebarToggle").onclick = ()=>{
+  document.getElementById("sidebar").classList.toggle("collapsed");
+  setTimeout(()=> map.resize(), 260);
+};
+// tabs
+document.querySelectorAll(".tab").forEach(t=>
+  t.onclick = ()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById("tab-"+t.dataset.tab).classList.add("active");
+  });
+// search
+document.getElementById("search").addEventListener("input", (e)=> buildCatalog(e.target.value));
+// language
+document.querySelectorAll(".lang-switch button").forEach(b=>
+  b.onclick = ()=> setLanguage(b.dataset.lang));
+
+// basemap gallery
+const gal = document.getElementById("basemapGallery");
+function buildGallery(){
+  gal.innerHTML = "";
+  Object.keys(BASEMAPS).forEach(k=>{
+    const b = BASEMAPS[k];
+    const opt = document.createElement("button");
+    opt.className = "bm-opt" + (k===state.basemap?" active":"");
+    opt.innerHTML = '<span class="bm-sw" style="background:'+b.sw+'"></span>'+esc(L(b.label));
+    opt.onclick = ()=> switchBasemap(k);
+    gal.appendChild(opt);
+  });
+}
+function switchBasemap(k){
+  if (k===state.basemap){ gal.classList.add("hidden"); return; }
+  state.basemap = k;
+  map.setStyle(BASEMAPS[k].style);   // styledata handler re-adds active layers
+  buildGallery();
+  gal.classList.add("hidden");
+}
+document.getElementById("basemapBtn").onclick = ()=>{ buildGallery(); gal.classList.toggle("hidden"); };
+
+// init
+applyI18n();
+buildGallery();
