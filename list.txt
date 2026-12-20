@@ -1,2 +1,0 @@
-brt.geojson
-streets.geojson

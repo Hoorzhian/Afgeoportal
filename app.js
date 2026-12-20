@@ -31,59 +31,106 @@ const BASEMAPS = {
 
 const state = { lang:"en", basemap:"dark", tool:null, aoiGeoJSON:null };
 
-/* ---------- 2. Catalog ---------- */
-// geometry: "line"|"fill"|"circle" (auto-detected if omitted)
-// tiled:true -> PMTiles vector layer (needs sourceLayer, optional bounds)
+/* ---------- 2. Catalog ----------
+   geometry:  "line" | "fill" | "circle"   (auto-detected if omitted). No 3D for now.
+   tiled:true        -> PMTiles vector layer (needs sourceLayer, optional bounds) — used for heavy data.
+   classify:true     -> colour each polygon by its zoning land-use class (GeoJSON only).
+   downloadOnly:true -> not drawn on the map (e.g. .gdb, TIN); the card offers download only.
+   download          -> path to the downloadable source (Shapefile .shp or File Geodatabase .gdb).
+--------------------------------------------------------------------- */
 const catalog = [];
 const addToCatalog = (entry)=>{ catalog.push(entry); return entry; };
 
-addToCatalog({
-  file:"brt.geojson",
+/* ---- where the data lives -------------------------------------------------
+   Leave both as-is to serve from this same site (files sit next to the app).
+   To offload volume, point them at your host and nothing else changes:
+     DATA_BASE -> folder holding the .pmtiles / .geojson the MAP fetches
+                  (host MUST support HTTP range requests + CORS, e.g. GitHub Pages)
+     DL_BASE   -> folder holding the downloadable .shp / .gdb zips
+                  (only needs a direct link, e.g. GitHub Releases)
+   Any entry whose path is already a full https:// URL is used untouched.      */
+const DATA_BASE = "display/";     // local: map files live in ./display/  — swap for "https://<user>.github.io/<repo>/" to go live
+const DL_BASE   = "load/";        // local: download zips live in ./load/ — swap for "https://github.com/<user>/<repo>/releases/latest/download/"
+
+const isURL = (p)=> /^https?:\/\//i.test(p);
+const DATA  = (p)=> isURL(p) ? p : DATA_BASE + p;           // resolve a display file
+const DL    = (name)=> isURL(name) ? name : DL_BASE + name; // resolve a download
+const KBOUNDS = [68.85, 34.30, 69.55, 34.75];   // Kabul extent
+
+/* --- Transport --- */
+addToCatalog({ file:"brt.geojson",
   title:{en:"BRT Line",fa:"خط بی‌آر‌تی"},
   description:{en:"Bus Rapid Transit corridor in Kabul.",fa:"کریدور حمل‌ونقل سریع اتوبوس در کابل."},
   category:{en:"Transport",fa:"حمل‌ونقل"},
   geometry:"line", color:"#e07b2a", width:3, popField:"name",
-  source:{en:"Afghanistan GeoUrban Lab",fa:"آزمایشگاه جیو-اربن افغانستان"},
-  license:"CC-BY 4.0", formats:["GeoJSON"], download:""
-});
-addToCatalog({
-  file:"streets.geojson",
+  source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBRT.zip") });
+
+addToCatalog({ file:"brtStp.geojson",
+  title:{en:"BRT Stops",fa:"ایستگاه‌های بی‌آر‌تی"},
+  description:{en:"Bus Rapid Transit stations along the corridor.",fa:"ایستگاه‌های حمل‌ونقل سریع اتوبوس در مسیر."},
+  category:{en:"Transport",fa:"حمل‌ونقل"},
+  geometry:"circle", color:"#e0a93a", popField:"name",
+  source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBRTStops.zip") });
+
+addToCatalog({ file:"streets.geojson",
   title:{en:"Street Network",fa:"شبکهٔ خیابان‌ها"},
   description:{en:"Road and street centerlines.",fa:"محور خیابان‌ها و جاده‌ها."},
   category:{en:"Transport",fa:"حمل‌ونقل"},
-  geometry:"line", color:"#4aa3ff", width:1.2, popField:"name",
+  geometry:"line", color:"#03070a", width:1.2, popField:"name",
   source:{en:"OpenStreetMap",fa:"اوپن‌استریت‌مپ"},
-  license:"ODbL", formats:["GeoJSON"], download:"https://www.openstreetmap.org"
-});
-addToCatalog({
-  file:"geojson/kabulBoundary.geojson",
+  license:"ODbL", formats:["Shapefile"], download:DL("KabulStreets.zip") });
+
+/* --- Boundaries & administrative --- */
+addToCatalog({ file:"KabulBoundary.geojson",
   title:{en:"Kabul Boundary",fa:"مرز کابل"},
   description:{en:"Administrative boundary of Kabul.",fa:"مرز اداری شهر کابل."},
   category:{en:"Boundaries",fa:"مرزها"},
   geometry:"fill", color:"#2f9e76", width:2, popField:"name",
-  source:{en:"Afghanistan GeoUrban Lab",fa:"آزمایشگاه جیو-اربن افغانستان"},
-  license:"CC-BY 4.0", formats:["GeoJSON"], download:""
-});
-addToCatalog({
-  file:"geojson/kabulGozars.geojson",
+  source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBoundary.zip") });
+
+addToCatalog({ file:"KabulGozars.geojson",
   title:{en:"Gozars (Neighborhood Units)",fa:"گذرها"},
   description:{en:"Gozar-level neighborhood units of Kabul.",fa:"واحدهای محله‌ای (گذر) کابل."},
   category:{en:"Administrative",fa:"اداری"},
   geometry:"fill", color:"#9b6bd6", width:1, popField:"name",
-  source:{en:"Afghanistan GeoUrban Lab",fa:"آزمایشگاه جیو-اربن افغانستان"},
-  license:"CC-BY 4.0", formats:["GeoJSON"], download:""
-});
-addToCatalog({
-  file:"geojson/kabulBlocks.pmtiles",        // tiled vector layer
-  tiled:true, sourceLayer:"blocks",
-  bounds:[68.85, 34.30, 69.55, 34.75],
+  source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulGozars.zip") });
+
+addToCatalog({ file:"KabulBlocks.pmtiles", tiled:true, sourceLayer:"blocks", bounds:KBOUNDS,
   title:{en:"Kabul Blocks",fa:"بلاک‌های کابل"},
-  description:{en:"City blocks of Kabul (vector tiles).",fa:"بلاک‌های شهری کابل (کاشی برداری)."},
+  description:{en:"City blocks of Kabul (vector tiles for fast display).",fa:"بلاک‌های شهری کابل (کاشی برداری)."},
   category:{en:"Administrative",fa:"اداری"},
   geometry:"fill", color:"#e0b32a", popField:"name",
-  source:{en:"Afghanistan GeoUrban Lab",fa:"آزمایشگاه جیو-اربن افغانستان"},
-  license:"CC-BY 4.0", formats:["PMTiles"], download:""
-});
+  source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBlocks.zip") });
+
+addToCatalog({ file:"kabulParcels.pmtiles", tiled:true, sourceLayer:"parcels", bounds:KBOUNDS,
+  title:{en:"Kabul Parcels",fa:"نمرات کابل"},
+  description:{en:"Kabul city parcels, surveyed by UN-Habitat (2019).",fa:"نمرات شهر کابل، سروی هبیتات ۲۰۱۹."},
+  category:{en:"Administrative",fa:"اداری"},
+  geometry:"fill", color:"#389e2f", popField:"name",
+  source:{en:"UN-Habitat",fa:"هبیتات"},
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulParcels.zip") });
+
+/* --- Zoning (districts available so far) --- */
+addToCatalog({ file:"kmplan_D4_zoning.geojson", classify:true,
+  title:{en:"District 4 Zoning",fa:"پلان تفکیکی ناحیه ۴"},
+  description:{en:"Zoning / land-use plan for Kabul District 4.",fa:"پلان تفکیکی و کاربری زمین ناحیه ۴ کابل."},
+  category:{en:"Zoning (by district)",fa:"پلان تفکیکی (به تفکیک ناحیه)"},
+  geometry:"fill", color:"#e8c24a", popField:"zoning",
+  source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
+  license:"© Kabul Municipality", formats:["Shapefile"], download:DL("zoningD4.zip") });
+
+addToCatalog({ file:"kmplan_D16_zoning.geojson", classify:true,
+  title:{en:"District 16 Zoning",fa:"پلان تفکیکی ناحیه ۱۶"},
+  description:{en:"Zoning / land-use plan for Kabul District 16.",fa:"پلان تفکیکی و کاربری زمین ناحیه ۱۶ کابل."},
+  category:{en:"Zoning (by district)",fa:"پلان تفکیکی (به تفکیک ناحیه)"},
+  geometry:"fill", color:"#6b8fd6", popField:"zoning",
+  source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
+  license:"© Kabul Municipality", formats:["Shapefile"], download:DL("zoningD16.zip") });
 
 /* ---------- 3. Map init ---------- */
 const map = new maplibregl.Map({
@@ -124,28 +171,55 @@ function setLanguage(next){
 /* ---------- 5. Active-layer registry ---------- */
 const active = new Map();
 let layerSeq = 0;
+const pending = new Set();   // entries whose layer is being fetched/added RIGHT NOW (in-flight)
+
+// resolves once the source's tiles/data are actually loaded on screen
+function whenSourceLoaded(srcId){
+  return new Promise(resolve=>{
+    if (map.getSource(srcId) && map.isSourceLoaded(srcId)) return resolve();
+    const check = (e)=>{
+      if (e.sourceId === srcId && map.isSourceLoaded(srcId)){ map.off("sourcedata", check); resolve(); }
+    };
+    map.on("sourcedata", check);
+    setTimeout(()=>{ map.off("sourcedata", check); resolve(); }, 15000);  // safety: never stick on "Adding…" forever
+  });
+}
 
 async function addLayerFromCatalog(entry){
-  for (const rec of active.values()) if (rec.entry === entry){ zoomTo(rec); return rec; }
+  // already on the map → just fly to it
+  const existing = isActive(entry);
+  if (existing){ zoomTo(existing); return existing; }
+  // already being added (fetch OR tiles still loading) → ignore the repeat click
+  if (pending.has(entry)) return;
+
+  pending.add(entry);                                         // reserve the slot SYNCHRONOUSLY, before any await
+  buildCatalog(document.getElementById("search").value);     // card → "Adding…"
+
   const id = "lyr_" + (layerSeq++);
-
-  // tiled (PMTiles) — no fetch
-  if (entry.tiled){
-    const rec = { entry, data:null, geom:entry.geometry||"fill", opacity:0.45, visible:true, srcId:"src_"+id, layerId:id };
-    active.set(id, rec);
-    drawRec(rec); zoomTo(rec);
-    buildActiveLayers(); buildCatalog(document.getElementById("search").value);
+  try {
+    let rec;
+    if (entry.tiled){
+      // tiled (PMTiles) — registers instantly, but its TILES stream in afterward (slow when zoomed out)
+      rec = { entry, data:null, geom:entry.geometry||"fill", opacity:0.45, visible:true, srcId:"src_"+id, layerId:id };
+      active.set(id, rec);
+      drawRec(rec); zoomTo(rec);
+    } else {
+      // GeoJSON — fetch the file
+      const data = await fetch(DATA(entry.file)).then(r=>{ if(!r.ok) throw new Error(entry.file+" "+r.status); return r.json(); });
+      const geom = entry.geometry || detectGeom(data);
+      if (entry.classify) addHeights(data);   // stamp land-use colour (zcolor) on each polygon
+      rec = { entry, data, geom, opacity: geom==="fill"?0.45:0.9, visible:true, srcId:"src_"+id, layerId:id };
+      active.set(id, rec);
+      drawRec(rec); zoomTo(rec);
+    }
+    buildActiveLayers();                 // it IS registered → show it in the Layers panel right away
+    await whenSourceLoaded(rec.srcId);   // ...but keep "Adding…" until the tiles/data are truly on screen
     return rec;
+  } finally {
+    pending.delete(entry);               // release the slot (success OR error)
+    buildActiveLayers();
+    buildCatalog(document.getElementById("search").value);   // card → "Remove" once visible (or back to "Add" on error)
   }
-
-  // GeoJSON — fetch the file
-  const data = await fetch(entry.file).then(r=>{ if(!r.ok) throw new Error(entry.file+" "+r.status); return r.json(); });
-  const geom = entry.geometry || detectGeom(data);
-  const rec = { entry, data, geom, opacity: geom==="fill"?0.35:0.9, visible:true, srcId:"src_"+id, layerId:id };
-  active.set(id, rec);
-  drawRec(rec); zoomTo(rec);
-  buildActiveLayers(); buildCatalog(document.getElementById("search").value);
-  return rec;
 }
 
 function detectGeom(fc){
@@ -155,16 +229,76 @@ function detectGeom(fc){
   return "circle";
 }
 
+// allowed building height (metres) for a zoning polygon.
+// uses the explicit "floors" field if present, else the number inside the zoning
+// code (R4 -> 4, M15 -> 15, R6-M9 -> 9); zones with no number (Green, Mosque...) = 0.
+const METRES_PER_FLOOR = 3;
+function zoningHeight(props){
+  props = props || {};
+  let floors = null;
+  if (props.floors != null && !isNaN(props.floors)) {
+    floors = Number(props.floors);
+  } else {
+    const code = String(props.zoning || props.name || "");
+    const nums = code.match(/\d+/g);
+    floors = nums ? Math.max.apply(null, nums.map(Number)) : 0;
+  }
+  return floors * METRES_PER_FLOOR;
+}
+// classify a zoning code (English or Dari) into a land-use family + colour
+function zoningClass(code){
+  const s = String(code || "");
+  const t = (en,fa,color)=>({en,fa,color});
+  if (/parking|پارکینگ/i.test(s))                         return t("Parking","پارکینگ","#9e9e9e");
+  if (/agricult|زراعت/i.test(s))                          return t("Agriculture","زراعتی","#9fbf5a");
+  if (/green|ساحه\s*سبز|سبز/i.test(s))                     return t("Green space","ساحه سبز","#4c9a4c");
+  if (/park|پارک/i.test(s))                               return t("Park","پارک","#5bb85e");
+  if (/mosque|مسجد/i.test(s))                             return t("Mosque","مسجد","#8e6fc7");
+  if (/school|مکتب|kinder|پوهنتون|universit/i.test(s))     return t("Education","آموزشی","#4f86c6");
+  if (/clinic|health|صحت|شفاخانه/i.test(s))               return t("Health","صحی","#e57373");
+  if (/admin|govern|دولتی/i.test(s))                      return t("Government","دولتی","#c0504d");
+  if (/cultur|فرهنگی/i.test(s))                           return t("Cultural","فرهنگی","#b05fd0");
+  if (/sport|cricket|stadium|studium|ورزش/i.test(s))      return t("Sport","ورزشی","#26a69a");
+  if (/industr|صنعت/i.test(s))                            return t("Industrial","صنعتی","#8d6e63");
+  if (/milit|نظامی/i.test(s))                            return t("Military","نظامی","#6d7b3a");
+  if (/m\s?\d/i.test(s))                                  return t("Mixed-use","مختلط","#e0862f");   // M6, IM8, R6-M9...
+  if (/r\s?\d/i.test(s))                                  return t("Residential","مسکونی","#e8c24a"); // R4, IR3...
+  if (/special|planned|town|شهرک/i.test(s))              return t("Special / planned","خاص","#b39ddb");
+  return t("Other","سایر","#bdbdbd");
+}
+// stamp height_m, category and colour on every feature (extrusion reads these)
+function addHeights(fc){
+  if (fc && fc.features) fc.features.forEach(f=>{
+    f.properties = f.properties || {};
+    const cls = zoningClass(f.properties.zoning || f.properties.name);
+    f.properties.height_m = zoningHeight(f.properties);
+    f.properties.zcolor   = cls.color;
+    f.properties.zcat_en  = cls.en;
+    f.properties.zcat_fa  = cls.fa;
+  });
+  return fc;
+}
+
 // idempotent — safe to call again after a basemap switch
 function drawRec(rec){
   const e = rec.entry;
 
   if (e.tiled){
-    if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"vector", url:"pmtiles://"+e.file });
+    if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"vector", url:"pmtiles://"+DATA(e.file) });
     if (!map.getLayer(rec.layerId)){
-      const c = e.color || "#2f9e76";
-      map.addLayer({ id:rec.layerId, type:"fill", source:rec.srcId, "source-layer":e.sourceLayer,
-        paint:{ "fill-color":c, "fill-opacity":rec.opacity, "fill-outline-color":c } });
+      const c = e.color || "#1f5130";
+      if (rec.geom === "line"){
+        map.addLayer({ id:rec.layerId, type:"line", source:rec.srcId, "source-layer":e.sourceLayer,
+          layout:{ "line-cap":"round", "line-join":"round" },
+          paint:{ "line-color":c, "line-width":e.width||1.2, "line-opacity":rec.opacity } });
+      } else if (rec.geom === "circle"){
+        map.addLayer({ id:rec.layerId, type:"circle", source:rec.srcId, "source-layer":e.sourceLayer,
+          paint:{ "circle-color":c, "circle-radius":5, "circle-opacity":rec.opacity,
+                  "circle-stroke-width":1.2, "circle-stroke-color":"#ffffff" } });
+      } else {
+        map.addLayer({ id:rec.layerId, type:"fill", source:rec.srcId, "source-layer":e.sourceLayer,
+          paint:{ "fill-color":["coalesce",["get","zcolor"],c], "fill-opacity":rec.opacity, "fill-outline-color":c } });
+      }
     }
     if (!rec.bound){ bindLayerPopup(rec); rec.bound = true; }
     setRecVisible(rec, rec.visible);
@@ -173,11 +307,11 @@ function drawRec(rec){
 
   if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"geojson", data:rec.data });
   if (!map.getLayer(rec.layerId)){
-    const c = e.color || "#2f9e76";
+    const c = e.color || "#1f5130";
     let layer;
     if (rec.geom === "fill"){
       layer = { id:rec.layerId, type:"fill", source:rec.srcId,
-        paint:{ "fill-color":c, "fill-opacity":rec.opacity, "fill-outline-color":c } };
+        paint:{ "fill-color":["coalesce",["get","zcolor"],c], "fill-opacity":rec.opacity, "fill-outline-color":c } };
     } else if (rec.geom === "line"){
       layer = { id:rec.layerId, type:"line", source:rec.srcId,
         layout:{ "line-cap":"round", "line-join":"round" },
@@ -185,7 +319,7 @@ function drawRec(rec){
     } else {
       layer = { id:rec.layerId, type:"circle", source:rec.srcId,
         paint:{ "circle-color":c, "circle-radius":5, "circle-opacity":rec.opacity,
-                "circle-stroke-width":1, "circle-stroke-color":"#0d1726" } };
+                "circle-stroke-width":1.2, "circle-stroke-color":"#ffffff" } };
     }
     map.addLayer(layer);
   }
@@ -214,7 +348,10 @@ function setRecVisible(rec, vis){
 function setRecOpacity(rec, op){
   rec.opacity = op;
   if (!map.getLayer(rec.layerId)) return;
-  const prop = rec.geom==="fill" ? "fill-opacity" : rec.geom==="line" ? "line-opacity" : "circle-opacity";
+  const prop = rec.geom==="fill"      ? "fill-opacity"
+             : rec.geom==="line"      ? "line-opacity"
+             : rec.geom==="extrusion" ? "fill-extrusion-opacity"
+             :                          "circle-opacity";
   map.setPaintProperty(rec.layerId, prop, op);
 }
 function zoomTo(rec){
@@ -263,6 +400,7 @@ function buildCatalog(filter=""){
 
 function buildCard(d){
   const rec = isActive(d);
+  const isPending = pending.has(d);
   const el = document.createElement("div"); el.className="card";
   el.innerHTML =
     '<div class="ct"><span class="dot" style="background:'+d.color+'"></span>'+
@@ -270,11 +408,22 @@ function buildCard(d){
       '<div class="cdesc">'+esc(L(d.description))+'</div></div></div>';
   const btns = document.createElement("div"); btns.className="cbtns";
 
-  const add = document.createElement("button");
-  add.className = "mini-btn" + (rec ? " on" : "");
-  add.textContent = rec ? (state.lang==="fa"?"حذف":"Remove") : (state.lang==="fa"?"افزودن":"Add");
-  add.onclick = ()=> rec ? removeRecByEntry(d) : addLayerFromCatalog(d).catch(err=>alert(err.message));
-  btns.appendChild(add);
+  if (d.downloadOnly){
+    const dl = document.createElement("a");
+    dl.className = "mini-btn btn-download";
+    dl.textContent = state.lang==="fa" ? "دانلود" : "Download";
+    dl.href = d.download || "#"; dl.setAttribute("download",""); dl.target="_blank"; dl.rel="noopener";
+    btns.appendChild(dl);
+  } else {
+    const add = document.createElement("button");
+    add.className = "mini-btn" + (rec ? " on" : "") + (isPending ? " loading" : "");
+    add.textContent = isPending ? (state.lang==="fa"?"در حال افزودن…":"Adding…")
+                    : rec       ? (state.lang==="fa"?"حذف":"Remove")
+                                : (state.lang==="fa"?"افزودن":"Add");
+    add.disabled = isPending;
+    add.onclick = ()=> rec ? removeRecByEntry(d) : addLayerFromCatalog(d).catch(err=>alert(err.message));
+    btns.appendChild(add);
+  }
 
   const det = document.createElement("button");
   det.className = "mini-btn ghost";
@@ -301,30 +450,26 @@ function openDetail(d){
     row(t("Formats","قالب‌ها"), (d.formats||[]).map(f=>'<span class="fmt">'+esc(f)+'</span>').join(""));
   const act = document.createElement("div"); act.className="detail-actions";
 
-  const addBtn = document.createElement("button");
-  addBtn.className = "mini-btn" + (rec?" on":"");
-  addBtn.textContent = rec ? t("Remove from map","حذف از نقشه") : t("Add to map","افزودن به نقشه");
-  addBtn.onclick = ()=>{ rec ? removeRecByEntry(d) : addLayerFromCatalog(d); openDetail(d); };
-  act.appendChild(addBtn);
+  if (!d.downloadOnly){
+    const addBtn = document.createElement("button");
+    addBtn.className = "mini-btn" + (rec?" on":"");
+    addBtn.textContent = rec ? t("Remove from map","حذف از نقشه") : t("Add to map","افزودن به نقشه");
+    addBtn.onclick = ()=>{ rec ? removeRecByEntry(d) : addLayerFromCatalog(d); openDetail(d); };
+    act.appendChild(addBtn);
 
-  if (rec){
-    const zb = document.createElement("button");
-    zb.className="mini-btn ghost"; zb.textContent = t("Zoom to extent","بزرگ‌نمایی به محدوده");
-    zb.onclick = ()=> zoomTo(rec);
-    act.appendChild(zb);
+    if (rec){
+      const zb = document.createElement("button");
+      zb.className="mini-btn ghost"; zb.textContent = t("Zoom to extent","بزرگ‌نمایی به محدوده");
+      zb.onclick = ()=> zoomTo(rec);
+      act.appendChild(zb);
+    }
   }
 
-  // direct download of the hosted file (same-origin forces a save)
-  const host = document.createElement("a");
-  host.className="mini-btn btn-download"; host.textContent = t("Download","دانلود");
-  host.href = d.file; host.setAttribute("download","");
-  act.appendChild(host);
-
-  // copy the file's absolute URL
+  // copy the source's absolute URL
   const copy = document.createElement("button");
   copy.className="mini-btn ghost"; copy.textContent = t("Copy link","کپی لینک");
   copy.onclick = ()=>{
-    navigator.clipboard.writeText(new URL(d.file, location.href).href);
+    navigator.clipboard.writeText(new URL(d.download || DATA(d.file || ""), location.href).href);
     copy.textContent = t("Copied ✓","کپی شد ✓");
     setTimeout(()=> copy.textContent = t("Copy link","کپی لینک"), 1500);
   };
@@ -357,8 +502,9 @@ function buildActiveLayers(){
     const row = document.createElement("div"); row.className="layer-row";
 
     const top = document.createElement("div"); top.className="lr-top";
+    const loadingTag = pending.has(rec.entry) ? ' <span class="loading-tag">'+(state.lang==="fa"?"در حال بارگذاری…":"loading…")+'</span>' : '';
     top.innerHTML = '<span class="dot" style="background:'+rec.entry.color+'"></span>'+
-                    '<span class="lname">'+esc(L(rec.entry.title))+'</span>';
+                    '<span class="lname">'+esc(L(rec.entry.title))+'</span>'+loadingTag;
     const ctrls = document.createElement("div"); ctrls.className="lr-ctrls";
 
     const up = document.createElement("button"); up.className="ord-btn"; up.textContent="↑";
@@ -599,7 +745,9 @@ function downloadJSON(obj, name){
 const esc = (s)=> String(s).replace(/[&<>"]/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
 /* ---------- 10. UI wiring ---------- */
-document.getElementById("introBtn").onclick = ()=>{
+// intro exists only on index.html; main.html has no #introBtn → guard it or the script throws
+const introBtn = document.getElementById("introBtn");
+if (introBtn) introBtn.onclick = ()=>{
   document.getElementById("intro").classList.add("hidden");
   setTimeout(()=> map.resize(), 350);
 };

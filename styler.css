@@ -1,18 +1,28 @@
 :root{
-  --bg:#0d1726;
-  --panel:#132033;
-  --panel2:#18273d;
-  --line:#26354b;
-  --text:#e8eef6;
-  --muted:#9fb0c4;
-  --accent:#2f9e76;
-  --accent-d:#268060;
-  --accent2:#e07b2a;
-  --danger:#d9553a;
+  /* ===== spatialwhere brand palette — LIGHT (active) ===== */
+  --bg:#f4f7f4;        /* app background behind panels */
+  --panel:#ffffff;     /* sidebar, topbar, panels, popups */
+  --panel2:#f1f5f1;    /* cards, inputs, chips */
+  --line:#e2e8e3;
+  --text:#15241a;
+  --muted:#5d6f63;
+  --accent:#1f5130;    /* brand forest green */
+  --accent-d:#174024;
+  --accent2:#e0882c;   /* brand orange */
+  --danger:#c9472f;
+  --shadow:rgba(20,36,26,.14);
   --topbar-h:52px;
   --radius:10px;
   font-family:"Vazirmatn",system-ui,sans-serif;
 }
+/* ===== To switch the app back to DARK, replace the block above with this =====
+:root{
+  --bg:#0b1711; --panel:#122018; --panel2:#17291d; --line:#26382b;
+  --text:#e8eef0; --muted:#9fb0a6; --accent:#2f9e5a; --accent-d:#247a44;
+  --accent2:#e0882c; --danger:#d9553a; --shadow:rgba(0,0,0,.4);
+  --topbar-h:52px; --radius:10px; font-family:"Vazirmatn",system-ui,sans-serif;
+}
+=========================================================================== */
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text)}
 button{font-family:inherit}
@@ -22,9 +32,9 @@ button{font-family:inherit}
   position:fixed; inset:0; z-index:3000;
   display:flex; align-items:center; justify-content:center;
   background:
-    radial-gradient(900px 500px at 70% 20%, rgba(47,158,118,.18), transparent 60%),
-    repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 44px),
-    repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 44px),
+    radial-gradient(900px 500px at 70% 20%, rgba(31,81,48,.10), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(31,81,48,.03) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(90deg, rgba(31,81,48,.03) 0 1px, transparent 1px 44px),
     var(--bg);
   transition:opacity .5s ease;
 }
@@ -60,7 +70,7 @@ button{font-family:inherit}
   display:flex;align-items:center;gap:12px;padding:0 14px;
   background:var(--panel);border-bottom:1px solid var(--line);
 }
-.top-brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:16px}
+.top-brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:var(--accent)}
 .top-spacer{flex:1}
 .icon-btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);
   width:36px;height:36px;border-radius:9px;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -116,7 +126,7 @@ button{font-family:inherit}
 .layer-row .lr-ctrls{display:flex;align-items:center;gap:6px}
 .chk{appearance:none;width:34px;height:19px;background:var(--line);border-radius:12px;position:relative;cursor:pointer;flex:none;transition:background .15s}
 .chk:checked{background:var(--accent)}
-.chk::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .15s}
+.chk::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .chk:checked::after{left:17px}
 .layer-row .opa{display:flex;align-items:center;gap:8px;margin-top:9px}
 .layer-row .opa input{flex:1}
@@ -135,7 +145,7 @@ button{font-family:inherit}
 .about-credit span{color:var(--muted);font-size:12.5px}
 
 /* ===== Basemap gallery ===== */
-#basemapGallery{position:absolute;top:12px;right:12px;z-index:900;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:160px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#basemapGallery{position:absolute;top:12px;right:12px;z-index:900;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:160px;box-shadow:0 8px 24px var(--shadow)}
 #basemapGallery.hidden{display:none}
 .bm-opt{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px}
 .bm-opt.active{border-color:var(--accent)}
@@ -150,13 +160,13 @@ button{font-family:inherit}
 /* ===== Tool hint banner ===== */
 #toolHint{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:850;
   background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;
-  display:flex;align-items:center;gap:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90%}
+  display:flex;align-items:center;gap:10px;font-size:13px;box-shadow:0 8px 24px var(--shadow);max-width:90%}
 #toolHint.hidden{display:none}
 #toolResult{color:var(--accent2);font-weight:600}
 
 /* ===== Info panel (identify) ===== */
 #infoPanel{position:absolute;bottom:40px;right:12px;z-index:820;width:300px;max-height:46%;overflow:hidden;
-  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;box-shadow:0 8px 24px var(--shadow)}
 #infoPanel.hidden{display:none}
 .info-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:13.5px}
 #infoBody{overflow-y:auto;padding:6px 12px 12px}
@@ -168,7 +178,7 @@ button{font-family:inherit}
 /* ===== Detail panel (download hub) ===== */
 #detailPanel{position:absolute;top:0;bottom:0;z-index:950;width:360px;max-width:88%;
   background:var(--panel);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;
-  box-shadow:-10px 0 30px rgba(0,0,0,.4)}
+  box-shadow:-10px 0 30px var(--shadow)}
 html[dir=ltr] #detailPanel{right:0}
 html[dir=rtl] #detailPanel{left:0}
 #detailPanel.hidden{display:none}
@@ -184,14 +194,14 @@ html[dir=rtl] #detailPanel{left:0}
 .btn-download{background:var(--accent2)}
 
 /* ===== Coordinate bar ===== */
-#coordbar{position:absolute;bottom:0;left:0;z-index:700;background:rgba(19,32,51,.85);
+#coordbar{position:absolute;bottom:0;left:0;z-index:700;background:rgba(255,255,255,.9);
   border-top:1px solid var(--line);border-inline-end:1px solid var(--line);border-start-end-radius:8px;
   padding:5px 12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* MapLibre control tweaks to match theme */
 .maplibregl-ctrl-group{background:var(--panel)!important;border:1px solid var(--line)!important}
 .maplibregl-ctrl-group button+button{border-top:1px solid var(--line)!important}
-.maplibregl-ctrl button .maplibregl-ctrl-icon{filter:invert(1)}
+.maplibregl-ctrl button .maplibregl-ctrl-icon{filter:none}
 .maplibregl-popup-content{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;font-family:inherit}
 .maplibregl-popup-content b{color:var(--accent)}
 .maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:var(--panel)}
@@ -204,3 +214,10 @@ html[dir=rtl] #detailPanel{left:0}
   #detailPanel{width:100%}
   #infoPanel{width:calc(100% - 24px)}
 }
+
+/* ---------- Add / loading feedback ---------- */
+.mini-btn.loading{opacity:.75;cursor:wait;position:relative}
+.mini-btn.loading::after{content:"";display:inline-block;width:9px;height:9px;margin-left:6px;
+  vertical-align:-1px;border:2px solid currentColor;border-top-color:transparent;
+  border-radius:50%;animation:spin .7s linear infinite}
+.loading-tag{font-size:11px;color:var(--accent2);margin-left:6px;opacity:.9}

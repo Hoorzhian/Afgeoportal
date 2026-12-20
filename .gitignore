@@ -1,1 +1,7 @@
-geojson/kabulBlocks.geojson
+﻿display/KabulParcels.geojson
+display/KabulBlocks.geojson
+*.py
+app2.js
+list.txt
+brt.geojson.txt
+server_log.txt
