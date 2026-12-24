@@ -3,10 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>afgeohub — Map</title>
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<title>afgeohub map: free GIS data for Kabul</title>
+<meta name="description" content="Explore, measure and download free GIS data for Kabul: boundaries, blocks, parcels, streets, BRT and zoning.">
+<link rel="canonical" href="https://www.spatialwhere.com/afgeo/map/main.html">
+<meta name="theme-color" content="#1f5130">
+<meta property="og:title" content="afgeohub map: free GIS data for Kabul">
+<meta property="og:description" content="Explore, measure and download free GIS data for Kabul.">
+<meta property="og:image" content="https://www.spatialwhere.com/afgeo-map.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5130'/%3E%3Cpath d='M16 6a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z' fill='%23fff'/%3E%3Ccircle cx='16' cy='13' r='2.8' fill='%23e0882c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link href="vendor/maplibre-gl.css?v=4.7.1" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="styler.css?v=4" rel="stylesheet">
+<link href="styler.css?v=9" rel="stylesheet">
+<script src="vendor/maplibre-gl.js?v=4.7.1" defer></script>
+<script src="vendor/pmtiles.js?v=3.2.1" defer></script>
+<script src="app.js?v=8" defer></script>
 </head>
 <body>
 
@@ -15,11 +28,11 @@
 
 <!-- ===== Top bar ===== -->
 <div id="topbar">
-  <a href="index.html" class="icon-btn" title="Home" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">&#8962;</a>
-  <button id="sidebarToggle" class="icon-btn" title="Toggle panel">&#9776;</button>
+  <a href="index.html" class="icon-btn" title="Home" data-en-t="Home" data-fa-t="صفحهٔ اصلی" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">&#8962;</a>
+  <button id="sidebarToggle" class="icon-btn" title="Toggle panel" data-en-t="Show or hide the panel" data-fa-t="نمایش یا پنهان کردن پنل">&#9776;</button>
   <div class="top-brand">afgeohub</div>
   <div class="top-spacer"></div>
-  <button id="basemapBtn" class="icon-btn" title="Basemap">&#9635;</button>
+  <button id="basemapBtn" class="icon-btn" title="Basemap" data-en-t="Change the basemap" data-fa-t="تغییر نقشهٔ پایه">&#9635;</button>
   <div class="lang-switch">
     <button data-lang="en" class="active">EN</button>
     <button data-lang="fa">دری</button>
@@ -92,7 +105,7 @@
     <div id="infoPanel" class="hidden">
       <div class="info-head">
         <span data-en="Feature info" data-fa="اطلاعات عارضه">Feature info</span>
-        <button id="infoClose" class="icon-btn sm">&times;</button>
+        <button id="infoClose" class="icon-btn sm" data-en-t="Close" data-fa-t="بستن">&times;</button>
       </div>
       <div id="infoBody"></div>
     </div>
@@ -101,19 +114,15 @@
     <div id="detailPanel" class="hidden">
       <div class="detail-head">
         <h3 id="detailTitle"></h3>
-        <button id="detailClose" class="icon-btn sm">&times;</button>
+        <button id="detailClose" class="icon-btn sm" data-en-t="Close" data-fa-t="بستن">&times;</button>
       </div>
       <div id="detailBody"></div>
     </div>
 
     <!-- Coordinate readout -->
+    <div id="toast" class="hidden" role="status"></div>
     <div id="coordbar"><span id="coordText">—</span></div>
   </div>
 </div>
-
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/@turf/turf@7.1.0/turf.min.js"></script>
-<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
-<script src="app.js?v=6"></script>
 </body>
 </html>
