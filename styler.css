@@ -194,43 +194,45 @@ html[dir=rtl] #detailPanel{left:0}
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:var(--panel)}
 
 /* ===== Responsive ===== */
-/* small screens: a slim panel beside the map, never on top of it */
+/* small screens: shared by upright and sideways */
 @media (max-width:820px), (max-height:500px){
   .top-brand{font-size:15px}
-  #sidebar{width:38%;min-width:138px;max-width:250px}
-  #sidebar.collapsed{width:0;min-width:0}
-  .tab{padding:10px 0;font-size:11.5px}
-  .tab-panel{padding:8px}
-  #search{padding:8px 9px;font-size:16px}
-  .cat-group h4{font-size:10.5px;letter-spacing:.4px}
-  .card{padding:8px;margin-bottom:8px}
-  .card .ct{gap:6px}
-  .card .dot{width:10px;height:10px}
-  .card .ctitle{font-size:12.5px;overflow-wrap:anywhere}
-  .card .cdesc{display:none}
-  .card .cbtns{gap:5px;margin-top:8px;flex-wrap:wrap}
-  .card .mini-btn{padding:7px 8px;font-size:11.5px}
-  .layer-row{padding:8px}
-  .layer-row .lr-top{flex-wrap:wrap;gap:6px}
-  .layer-row .lname{font-size:12.5px}
-  .layer-row .lr-ctrls{width:100%;gap:3px;justify-content:space-between}
-  .layer-row .ord-btn{width:20px;padding:0}
-  .layer-row .chk{margin:0}
-  .layer-row .opa input{min-width:0}
+  #search{font-size:16px}
   #detailPanel{width:100%;max-width:100%}
-  #infoPanel{width:calc(100% - 24px)}
+  #infoPanel{width:calc(100% - 24px);max-height:55%}
   #mapTools{top:auto;bottom:36px}
   #coordbar{display:none}
   .maplibregl-ctrl-bottom-left{bottom:0}
   #toolHint{flex-wrap:wrap;justify-content:center;width:calc(100% - 66px);left:8px;transform:none;max-width:none;gap:6px;padding:8px;font-size:12px}
-  .legend{gap:4px 8px;font-size:10.5px}
-  #infoPanel{max-height:55%}
   #basemapGallery{right:56px}
 }
-/* phones turned sideways: tools beside the zoom buttons, since height is short */
-@media (max-height:500px){
+/* phones and tablets held upright: map on top, panel below it */
+@media (max-width:500px), (max-width:820px) and (orientation:portrait){
+  #app{flex-direction:column-reverse}
+  #map-wrap{min-height:0}
+  #sidebar{width:100%;height:38%;border-right:0;border-top:1px solid var(--line);transition:height .25s ease}
+  #sidebar.collapsed{width:100%;height:0;border:0}
+  .tab{padding:10px 0}
+}
+/* turned sideways: a slim panel beside the map, since height is short */
+@media (min-width:501px) and (max-width:820px) and (orientation:landscape), (min-width:501px) and (max-height:500px){
+  #sidebar{width:38%;max-width:250px}
+  .tab{padding:10px 0;font-size:11.5px}
+  .tab-panel{padding:8px}
+  .card{padding:8px;margin-bottom:8px}
+  .card .ctitle{font-size:12.5px;overflow-wrap:anywhere}
+  .card .cdesc{display:none}
+  .card .cbtns{gap:5px;margin-top:8px;flex-wrap:wrap}
+  .layer-row{padding:8px}
+  .layer-row .lr-top{flex-wrap:wrap;gap:6px}
+  .layer-row .lr-ctrls{width:100%;gap:3px;justify-content:space-between}
+  .layer-row .opa input{min-width:0}
+}
+/* short map: tools beside the zoom buttons */
+@media (max-height:500px), (max-width:820px) and (max-height:700px){
   #mapTools{top:12px;bottom:auto;right:56px}
   #toolHint{width:calc(100% - 116px)}
+  #basemapGallery{right:104px}
 }
 /* very narrow phones */
 @media (max-width:360px){
