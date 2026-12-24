@@ -29,13 +29,17 @@ const BASEMAPS = {
               "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", "Tiles © Esri") }
 };
 
-const state = { lang:"en", basemap:"dark", tool:null, aoiGeoJSON:null };
+// remember the visitor's language (some browsers block storage, so never rely on it)
+function savedLang(){ try{ return localStorage.getItem("lang") === "fa" ? "fa" : "en"; }catch(e){ return "en"; } }
+
+const state = { lang:savedLang(), basemap:"sat", tool:null, aoiGeoJSON:null, detail:null, info:null };
 
 /* ---------- 2. Catalog ----------
    geometry:  "line" | "fill" | "circle"   (auto-detected if omitted). No 3D for now.
    tiled:true        -> PMTiles vector layer (needs sourceLayer, optional bounds) — used for heavy data.
    classify:true     -> colour each polygon by its zoning land-use class (GeoJSON only).
    downloadOnly:true -> not drawn on the map (e.g. .gdb, TIN); the card offers download only.
+   fields            -> attributes shown when a feature is clicked, with their labels.
    download          -> path to the downloadable source (Shapefile .shp or File Geodatabase .gdb).
 --------------------------------------------------------------------- */
 const catalog = [];
@@ -62,56 +66,62 @@ addToCatalog({ file:"brt.geojson",
   title:{en:"BRT Line",fa:"خط بی‌آر‌تی"},
   description:{en:"Bus Rapid Transit corridor in Kabul.",fa:"کریدور حمل‌ونقل سریع اتوبوس در کابل."},
   category:{en:"Transport",fa:"حمل‌ونقل"},
-  geometry:"line", color:"#e07b2a", width:3, popField:"name",
+  geometry:"line", color:"#e07b2a", width:3,
   source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
-  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBRT.zip") });
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBRT.zip"),
+  fields:{ Route_Name:{en:"Route",fa:"مسیر"}, Length_Km:{en:"Length (km)",fa:"طول (کیلومتر)"} } });
 
 addToCatalog({ file:"brtStp.geojson",
   title:{en:"BRT Stops",fa:"ایستگاه‌های بی‌آر‌تی"},
   description:{en:"Bus Rapid Transit stations along the corridor.",fa:"ایستگاه‌های حمل‌ونقل سریع اتوبوس در مسیر."},
   category:{en:"Transport",fa:"حمل‌ونقل"},
-  geometry:"circle", color:"#e0a93a", popField:"name",
+  geometry:"circle", color:"#e0a93a",
   source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
-  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBRTStops.zip") });
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBRTStops.zip"),
+  fields:{ Route_Name:{en:"Route",fa:"مسیر"} } });
 
-addToCatalog({ file:"streets.geojson",
+addToCatalog({ file:"streets.pmtiles", tiled:true, sourceLayer:"streets", bounds:[68.879, 34.255, 69.507, 34.681],
   title:{en:"Street Network",fa:"شبکهٔ خیابان‌ها"},
   description:{en:"Road and street centerlines.",fa:"محور خیابان‌ها و جاده‌ها."},
   category:{en:"Transport",fa:"حمل‌ونقل"},
-  geometry:"line", color:"#03070a", width:1.2, popField:"name",
+  geometry:"line", color:"#19b5d8", width:1.2,
   source:{en:"OpenStreetMap",fa:"اوپن‌استریت‌مپ"},
-  license:"ODbL", formats:["Shapefile"], download:DL("KabulStreets.zip") });
+  license:"ODbL", formats:["Shapefile"], download:DL("KabulStreets.zip"),
+  fields:{ Street_Typ:{en:"Street type",fa:"نوع سرک"}, Length_M:{en:"Length (m)",fa:"طول (متر)"} } });
 
 /* --- Boundaries & administrative --- */
 addToCatalog({ file:"KabulBoundary.geojson",
   title:{en:"Kabul Boundary",fa:"مرز کابل"},
   description:{en:"Administrative boundary of Kabul.",fa:"مرز اداری شهر کابل."},
   category:{en:"Boundaries",fa:"مرزها"},
-  geometry:"fill", color:"#2f9e76", width:2, popField:"name",
+  geometry:"fill", color:"#2f9e76", width:2,
   source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
-  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBoundary.zip") });
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBoundary.zip"),
+  fields:{ Area_km2:{en:"Area (km²)",fa:"مساحت (کیلومتر مربع)"} } });
 
 addToCatalog({ file:"KabulGozars.geojson",
   title:{en:"Gozars (Neighborhood Units)",fa:"گذرها"},
   description:{en:"Gozar-level neighborhood units of Kabul.",fa:"واحدهای محله‌ای (گذر) کابل."},
   category:{en:"Administrative",fa:"اداری"},
-  geometry:"fill", color:"#9b6bd6", width:1, popField:"name",
+  geometry:"fill", color:"#9b6bd6", width:1,
   source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
-  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulGozars.zip") });
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulGozars.zip"),
+  fields:{ District:{en:"District",fa:"ناحیه"}, Gozar:{en:"Gozar",fa:"گذر"}, Area_ha:{en:"Area (ha)",fa:"مساحت (هکتار)"} } });
 
 addToCatalog({ file:"KabulBlocks.pmtiles", tiled:true, sourceLayer:"blocks", bounds:KBOUNDS,
   title:{en:"Kabul Blocks",fa:"بلاک‌های کابل"},
   description:{en:"City blocks of Kabul (vector tiles for fast display).",fa:"بلاک‌های شهری کابل (کاشی برداری)."},
   category:{en:"Administrative",fa:"اداری"},
-  geometry:"fill", color:"#e0b32a", popField:"name",
+  geometry:"fill", color:"#e0b32a",
   source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
-  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBlocks.zip") });
+  license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulBlocks.zip"),
+  fields:{ District:{en:"District",fa:"ناحیه"}, Gozar:{en:"Gozar",fa:"گذر"}, Block:{en:"Block",fa:"بلاک"}, Area_m2:{en:"Area (m²)",fa:"مساحت (متر مربع)"} } });
 
 addToCatalog({ file:"kabulParcels.pmtiles", tiled:true, sourceLayer:"parcels", bounds:KBOUNDS,
   title:{en:"Kabul Parcels",fa:"نمرات کابل"},
   description:{en:"Kabul city parcels, surveyed by UN-Habitat (2019).",fa:"نمرات شهر کابل، سروی هبیتات ۲۰۱۹."},
   category:{en:"Administrative",fa:"اداری"},
-  geometry:"fill", color:"#389e2f", popField:"name",
+  geometry:"fill", color:"#389e2f",
   source:{en:"UN-Habitat",fa:"هبیتات"},
   license:"CC-BY 4.0", formats:["Shapefile"], download:DL("KabulParcels.zip") });
 
@@ -120,19 +130,29 @@ addToCatalog({ file:"kmplan_D4_zoning.geojson", classify:true,
   title:{en:"District 4 Zoning",fa:"پلان تفکیکی ناحیه ۴"},
   description:{en:"Zoning / land-use plan for Kabul District 4.",fa:"پلان تفکیکی و کاربری زمین ناحیه ۴ کابل."},
   category:{en:"Zoning (by district)",fa:"پلان تفکیکی (به تفکیک ناحیه)"},
-  geometry:"fill", color:"#e8c24a", popField:"zoning",
+  geometry:"fill", color:"#e8c24a",
   source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
-  license:"© Kabul Municipality", formats:["Shapefile"], download:DL("zoningD4.zip") });
+  license:"© Kabul Municipality", formats:["Shapefile"], download:DL("zoningD4.zip"),
+  fields:{ zcat_en:{en:"Land use",fa:"کاربری"}, zcat_fa:{en:"Land use",fa:"کاربری"}, zoning:{en:"Zoning code",fa:"کد زون"}, floors:{en:"Floors",fa:"منزل"} } });
 
 addToCatalog({ file:"kmplan_D16_zoning.geojson", classify:true,
   title:{en:"District 16 Zoning",fa:"پلان تفکیکی ناحیه ۱۶"},
   description:{en:"Zoning / land-use plan for Kabul District 16.",fa:"پلان تفکیکی و کاربری زمین ناحیه ۱۶ کابل."},
   category:{en:"Zoning (by district)",fa:"پلان تفکیکی (به تفکیک ناحیه)"},
-  geometry:"fill", color:"#6b8fd6", popField:"zoning",
+  geometry:"fill", color:"#6b8fd6",
   source:{en:"Kabul Municipality",fa:"شاروالی کابل"},
-  license:"© Kabul Municipality", formats:["Shapefile"], download:DL("zoningD16.zip") });
+  license:"© Kabul Municipality", formats:["Shapefile"], download:DL("zoningD16.zip"),
+  fields:{ zcat_en:{en:"Land use",fa:"کاربری"}, zcat_fa:{en:"Land use",fa:"کاربری"}, zoning:{en:"Zoning code",fa:"کد زون"}, floors:{en:"Floors",fa:"منزل"} } });
 
 /* ---------- 3. Map init ---------- */
+// without WebGL the map cannot start: say so instead of spinning forever
+if (!document.createElement("canvas").getContext("webgl2") && !document.createElement("canvas").getContext("webgl")){
+  document.getElementById("loading").innerHTML =
+    '<p class="fatal">This browser cannot show the map. Please try another browser or device.<br>'+
+    '<span lang="fa" dir="rtl">این مرورگر نمی‌تواند نقشه را نشان دهد. لطفاً مرورگر یا دستگاه دیگری را امتحان کنید.</span></p>';
+  throw new Error("WebGL is not available");
+}
+
 const map = new maplibregl.Map({
   container:"map",
   style:BASEMAPS[state.basemap].style,
@@ -158,13 +178,21 @@ function applyI18n(){
   document.documentElement.dir  = fa ? "rtl" : "ltr";
   document.querySelectorAll("[data-en]").forEach(el=> el.textContent = fa ? el.dataset.fa : el.dataset.en);
   document.querySelectorAll("[data-en-ph]").forEach(el=> el.placeholder = fa ? el.dataset.faPh : el.dataset.enPh);
-  document.querySelectorAll("[data-en-t]").forEach(el=> el.title = fa ? el.dataset.faT : el.dataset.enT);
+  document.querySelectorAll("[data-en-t]").forEach(el=>{
+    el.title = fa ? el.dataset.faT : el.dataset.enT;
+    el.setAttribute("aria-label", el.title);
+  });
+  document.querySelectorAll(".lang-switch button").forEach(b=> b.classList.toggle("active", b.dataset.lang === state.lang));
   buildCatalog(document.getElementById("search").value);
   buildActiveLayers();
+  buildGallery();
+  if (state.info) showInfo(state.info);
+  setHintText(sketch.type);
+  updateMeasureResult();
 }
 function setLanguage(next){
   state.lang = next;
-  document.querySelectorAll(".lang-switch button").forEach(b=> b.classList.toggle("active", b.dataset.lang === next));
+  try{ localStorage.setItem("lang", next); }catch(e){}
   applyI18n();
 }
 
@@ -200,7 +228,7 @@ async function addLayerFromCatalog(entry){
     let rec;
     if (entry.tiled){
       // tiled (PMTiles) — registers instantly, but its TILES stream in afterward (slow when zoomed out)
-      rec = { entry, data:null, geom:entry.geometry||"fill", opacity:0.45, visible:true, srcId:"src_"+id, layerId:id };
+      rec = { entry, data:null, geom:entry.geometry||"fill", opacity: entry.geometry==="line"?0.9:0.45, visible:true, srcId:"src_"+id, layerId:id };
       active.set(id, rec);
       drawRec(rec); zoomTo(rec);
     } else {
@@ -283,8 +311,11 @@ function addHeights(fc){
 function drawRec(rec){
   const e = rec.entry;
 
+  if (!styleReady) return;                       // a basemap is loading: "style.load" draws every layer afterwards
+  const attribution = esc(e.source.en);
+
   if (e.tiled){
-    if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"vector", url:"pmtiles://"+DATA(e.file) });
+    if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"vector", url:"pmtiles://"+DATA(e.file), attribution });
     if (!map.getLayer(rec.layerId)){
       const c = e.color || "#1f5130";
       if (rec.geom === "line"){
@@ -300,12 +331,11 @@ function drawRec(rec){
           paint:{ "fill-color":["coalesce",["get","zcolor"],c], "fill-opacity":rec.opacity, "fill-outline-color":c } });
       }
     }
-    if (!rec.bound){ bindLayerPopup(rec); rec.bound = true; }
-    setRecVisible(rec, rec.visible);
+    finishRec(rec);
     return;
   }
 
-  if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"geojson", data:rec.data });
+  if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"geojson", data:rec.data, attribution });
   if (!map.getLayer(rec.layerId)){
     const c = e.color || "#1f5130";
     let layer;
@@ -323,8 +353,17 @@ function drawRec(rec){
     }
     map.addLayer(layer);
   }
-  if (!rec.bound){ bindLayerPopup(rec); rec.bound = true; }
+  finishRec(rec);
+}
+// last steps shared by every layer
+function finishRec(rec){
+  if (!rec.bound){ bindLayerCursor(rec); rec.bound = true; }
   setRecVisible(rec, rec.visible);
+  raiseSketch();
+}
+// measurements and the drawn area always stay above the data
+function raiseSketch(){
+  ["sketch-fill","sketch-line","sketch-pts"].forEach(id=>{ if (map.getLayer(id)) map.moveLayer(id); });
 }
 
 function removeRec(id){
@@ -332,11 +371,16 @@ function removeRec(id){
   if (map.getLayer(rec.layerId)) map.removeLayer(rec.layerId);
   if (map.getSource(rec.srcId))  map.removeSource(rec.srcId);
   active.delete(id);
+  if (!state.tool) map.getCanvas().style.cursor = "";
+  hideInfo();
   buildActiveLayers(); buildCatalog(document.getElementById("search").value);
 }
 
-map.on("styledata", ()=>{
-  if (!map.isStyleLoaded()) return;
+// a new basemap wipes every added layer, so draw them again once it is ready
+let styleReady = false;
+map.on("style.load", ()=>{
+  styleReady = true;
+  hideLoading();
   active.forEach(rec => drawRec(rec));
   if (sketch.coords.length || state.aoiGeoJSON) refreshSketchLayers();
 });
@@ -355,21 +399,14 @@ function setRecOpacity(rec, op){
   map.setPaintProperty(rec.layerId, prop, op);
 }
 function zoomTo(rec){
-  if (rec.entry.bounds){ map.fitBounds(rec.entry.bounds, { padding:60, maxZoom:15, duration:700 }); return; }
-  try{
-    const bb = turf.bbox(rec.data);
-    map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]], { padding:60, maxZoom:15, duration:700 });
-  }catch(e){}
+  if (rec.entry.bounds){ map.fitBounds(rec.entry.bounds, { padding:zoomPad(), maxZoom:15, duration:700 }); return; }
+  const bb = bboxOf(rec.data);
+  if (bb) map.fitBounds(bb, { padding:zoomPad(), maxZoom:15, duration:700 });
 }
+// less empty margin on small screens
+const zoomPad = ()=> Math.min(60, Math.round(map.getContainer().clientWidth * .08));
 
-function bindLayerPopup(rec){
-  map.on("click", rec.layerId, (e)=>{
-    if (state.tool) return;
-    const f = e.features[0]; if(!f) return;
-    const props = f.properties || {};
-    const title = props[rec.entry.popField] || L(rec.entry.title);
-    new maplibregl.Popup().setLngLat(e.lngLat).setHTML("<b>"+esc(title)+"</b>").addTo(map);
-  });
+function bindLayerCursor(rec){
   map.on("mouseenter", rec.layerId, ()=>{ if(!state.tool) map.getCanvas().style.cursor="pointer"; });
   map.on("mouseleave", rec.layerId, ()=>{ if(!state.tool) map.getCanvas().style.cursor=""; });
 }
@@ -380,6 +417,7 @@ function isActive(entry){ for (const rec of active.values()) if (rec.entry===ent
 function buildCatalog(filter=""){
   const box = document.getElementById("catalog");
   box.innerHTML = "";
+  if (state.detail) openDetail(state.detail);       // keep the open details panel in step
   const q = filter.trim().toLowerCase();
   const groups = {};
   catalog.forEach(d=>{
@@ -389,7 +427,7 @@ function buildCatalog(filter=""){
     (groups[g] = groups[g] || []).push(d);
   });
   const keys = Object.keys(groups);
-  if (!keys.length){ box.innerHTML = '<div class="empty">—</div>'; return; }
+  if (!keys.length){ box.innerHTML = '<div class="empty">'+(state.lang==="fa"?"چیزی پیدا نشد.":"Nothing found.")+'</div>'; return; }
   keys.forEach(g=>{
     const gd = document.createElement("div"); gd.className="cat-group";
     gd.innerHTML = "<h4>"+esc(g)+"</h4>";
@@ -421,7 +459,7 @@ function buildCard(d){
                     : rec       ? (state.lang==="fa"?"حذف":"Remove")
                                 : (state.lang==="fa"?"افزودن":"Add");
     add.disabled = isPending;
-    add.onclick = ()=> rec ? removeRecByEntry(d) : addLayerFromCatalog(d).catch(err=>alert(err.message));
+    add.onclick = ()=> rec ? removeRecByEntry(d) : addLayerFromCatalog(d).catch(addFailed);
     btns.appendChild(add);
   }
 
@@ -437,7 +475,13 @@ function buildCard(d){
 
 function removeRecByEntry(entry){ for (const [id,rec] of active) if (rec.entry===entry){ removeRec(id); return; } }
 
+function addFailed(err){
+  console.error(err);
+  toast(state.lang==="fa" ? "این لایه بارگذاری نشد. اتصال اینترنت را بررسی کنید و دوباره امتحان کنید." : "This layer could not be loaded. Check your connection and try again.");
+}
+
 function openDetail(d){
+  state.detail = d;
   document.getElementById("detailTitle").textContent = L(d.title);
   const body = document.getElementById("detailBody");
   const rec = isActive(d);
@@ -453,8 +497,9 @@ function openDetail(d){
   if (!d.downloadOnly){
     const addBtn = document.createElement("button");
     addBtn.className = "mini-btn" + (rec?" on":"");
-    addBtn.textContent = rec ? t("Remove from map","حذف از نقشه") : t("Add to map","افزودن به نقشه");
-    addBtn.onclick = ()=>{ rec ? removeRecByEntry(d) : addLayerFromCatalog(d); openDetail(d); };
+    addBtn.disabled = pending.has(d);
+    addBtn.textContent = pending.has(d) ? t("Adding…","در حال افزودن…") : rec ? t("Remove from map","حذف از نقشه") : t("Add to map","افزودن به نقشه");
+    addBtn.onclick = ()=> rec ? removeRecByEntry(d) : addLayerFromCatalog(d).catch(addFailed);
     act.appendChild(addBtn);
 
     if (rec){
@@ -469,16 +514,17 @@ function openDetail(d){
   const copy = document.createElement("button");
   copy.className="mini-btn ghost"; copy.textContent = t("Copy link","کپی لینک");
   copy.onclick = ()=>{
-    navigator.clipboard.writeText(new URL(d.download || DATA(d.file || ""), location.href).href);
-    copy.textContent = t("Copied ✓","کپی شد ✓");
-    setTimeout(()=> copy.textContent = t("Copy link","کپی لینک"), 1500);
+    navigator.clipboard.writeText(new URL(d.download || DATA(d.file || ""), location.href).href).then(()=>{
+      copy.textContent = t("Copied ✓","کپی شد ✓");
+      setTimeout(()=> copy.textContent = t("Copy link","کپی لینک"), 1500);
+    }).catch(()=> toast(t("The link could not be copied.","لینک کپی نشد.")));
   };
   act.appendChild(copy);
 
   if (d.download){
     const dl = document.createElement("a");
-    dl.className="mini-btn btn-download"; dl.textContent = t("Download source ↗","دانلود از منبع ↗");
-    dl.href = d.download; dl.target="_blank"; dl.rel="noopener";
+    dl.className="mini-btn btn-download"; dl.textContent = t("Download","دانلود");
+    dl.href = d.download; dl.setAttribute("download","");
     act.appendChild(dl);
   }
 
@@ -486,7 +532,8 @@ function openDetail(d){
   document.getElementById("detailPanel").classList.remove("hidden");
 }
 const row = (label,val)=> '<div class="drow"><div class="dlabel">'+esc(label)+'</div><div class="dval">'+val+'</div></div>';
-document.getElementById("detailClose").onclick = ()=> document.getElementById("detailPanel").classList.add("hidden");
+function closeDetail(){ state.detail = null; document.getElementById("detailPanel").classList.add("hidden"); }
+document.getElementById("detailClose").onclick = closeDetail;
 
 /* ---------- 7. Active-layers panel ---------- */
 function buildActiveLayers(){
@@ -530,9 +577,23 @@ function buildActiveLayers(){
     sl.oninput = ()=>{ setRecOpacity(rec, +sl.value); val.textContent = Math.round(sl.value*100)+"%"; };
     opa.append(sl, val);
     row.appendChild(opa);
+    if (rec.entry.classify) row.appendChild(buildLegend(rec));
 
     box.appendChild(row);
   });
+}
+
+// what each zoning colour means, listing only the classes present in this layer
+function buildLegend(rec){
+  const classes = new Map();
+  rec.data.features.forEach(({ properties:p })=> classes.set(p.zcolor, state.lang==="fa" ? p.zcat_fa : p.zcat_en));
+  const el = document.createElement("div"); el.className = "legend";
+  classes.forEach((name, color)=>{
+    const item = document.createElement("span");
+    item.innerHTML = '<i style="background:'+color+'"></i>'+esc(name);
+    el.appendChild(item);
+  });
+  return el;
 }
 
 function reorder(id, dir){
@@ -553,38 +614,41 @@ map.on("click", (e)=>{
   if (state.tool) return;
   const layerIds = [...active.values()].filter(r=>r.visible && map.getLayer(r.layerId)).map(r=>r.layerId);
   if (!layerIds.length) return;
-  const feats = map.queryRenderedFeatures(e.point, { layers:layerIds });
-  if (!feats.length){ document.getElementById("infoPanel").classList.add("hidden"); return; }
-  showInfo(feats.slice(0,5));
+  // a small box around the point, so thin lines and small dots are easy to tap
+  const p = e.point, feats = map.queryRenderedFeatures([[p.x-5,p.y-5],[p.x+5,p.y+5]], { layers:layerIds });
+  const exact = map.queryRenderedFeatures(p, { layers:layerIds });
+  const hits = exact.length ? exact : feats;
+  if (!hits.length){ hideInfo(); return; }
+  showInfo(hits.slice(0,5));
 });
+function hideInfo(){ state.info = null; document.getElementById("infoPanel").classList.add("hidden"); }
+function kvRow(key, val){
+  const d = document.createElement("div"); d.className = "kv";
+  d.innerHTML = (key ? '<span class="k">'+esc(key)+'</span>' : '')+'<span class="v">'+esc(val)+'</span>';
+  return d;
+}
 function showInfo(feats){
+  state.info = feats;
   const body = document.getElementById("infoBody");
   body.innerHTML = "";
-  feats.forEach((f,i)=>{
-    if (feats.length>1){
-      const sep = document.createElement("div"); sep.className="info-feat-sep";
-      sep.textContent = (state.lang==="fa"?"عارضهٔ ":"Feature ")+(i+1);
-      body.appendChild(sep);
-    }
-    const props = f.properties || {};
-    const keys = Object.keys(props);
-    if (!keys.length){
-      const d=document.createElement("div"); d.className="kv";
-      d.innerHTML='<span class="v">'+(state.lang==="fa"?"بدون صفت":"No attributes")+'</span>';
-      body.appendChild(d);
-    }
-    keys.forEach(k=>{
-      const d=document.createElement("div"); d.className="kv";
-      d.innerHTML='<span class="k">'+esc(k)+'</span><span class="v">'+esc(String(props[k]))+'</span>';
-      body.appendChild(d);
-    });
+  feats.forEach(f=>{
+    const rec = active.get(f.layer.id); if (!rec) return;
+    const sep = document.createElement("div"); sep.className = "info-feat-sep";
+    sep.textContent = L(rec.entry.title);
+    body.appendChild(sep);
+    const props = f.properties || {}, fields = rec.entry.fields || {};
+    // zcat_en / zcat_fa hold the same land use in two languages: show only the current one
+    const skip = state.lang==="fa" ? "zcat_en" : "zcat_fa";
+    const keys = Object.keys(fields).filter(k=> k!==skip && props[k] != null && props[k] !== "" && props[k] !== "null");
+    keys.forEach(k=> body.appendChild(kvRow(L(fields[k]), String(props[k]))));
+    if (!keys.length) body.appendChild(kvRow("", state.lang==="fa" ? "معلومات بیشتری ندارد" : "No further information"));
   });
   document.getElementById("infoPanel").classList.remove("hidden");
 }
-document.getElementById("infoClose").onclick = ()=> document.getElementById("infoPanel").classList.add("hidden");
+document.getElementById("infoClose").onclick = hideInfo;
 
 /* ---------- 9. Map tools ---------- */
-const sketch = { coords:[], dragging:false };
+const sketch = { type:null, coords:[] };   // type stays set after drawing ends, so the result survives
 const emptyFC = ()=> ({ type:"FeatureCollection", features:[] });
 
 function ensureSketch(){
@@ -598,13 +662,14 @@ function ensureSketch(){
 }
 
 function refreshSketchLayers(){
+  if (!styleReady) return;
   ensureSketch();
   const feats = [];
   const pts = sketch.coords;
   pts.forEach(c=> feats.push({ type:"Feature", geometry:{ type:"Point", coordinates:c }, properties:{} }));
-  if (state.tool === "line" && pts.length>=2)
+  if (sketch.type === "line" && pts.length>=2)
     feats.push({ type:"Feature", geometry:{ type:"LineString", coordinates:pts }, properties:{} });
-  if (state.tool === "area" && pts.length>=2){
+  if (sketch.type === "area" && pts.length>=2){
     const ring = pts.length>=3 ? pts.concat([pts[0]]) : pts;
     feats.push({ type:"Feature",
       geometry: pts.length>=3 ? { type:"Polygon", coordinates:[ring] } : { type:"LineString", coordinates:pts },
@@ -616,20 +681,19 @@ function refreshSketchLayers(){
 
 function startTool(tool){
   if (state.tool === tool){ stopTool(); return; }
-  stopTool();
-  state.tool = tool;
-  sketch.coords = [];
-  if (tool !== "aoi") state.aoiGeoJSON = null;
-  ensureSketch(); refreshSketchLayers();
+  clearTool();
+  hideInfo();
+  state.tool = sketch.type = tool;
   document.querySelectorAll(".tool-btn").forEach(b=> b.classList.toggle("active", b.dataset.tool===tool));
   map.getCanvas().style.cursor = "crosshair";
   document.getElementById("toolHint").classList.remove("hidden");
-  document.getElementById("toolResult").textContent = "";
-  document.getElementById("toolExport").classList.toggle("hidden", tool!=="aoi" || !state.aoiGeoJSON);
+  document.getElementById("toolFinish").classList.toggle("hidden", tool==="aoi");
   setHintText(tool);
   if (tool === "aoi"){
     map.dragPan.disable();
     map.on("mousedown", aoiDown);
+    map.on("touchstart", aoiDown);
+    map.getCanvas().style.touchAction = "none";
   } else {
     map.on("click", toolClick);
     map.on("dblclick", toolDblClick);
@@ -637,25 +701,33 @@ function startTool(tool){
   }
 }
 function setHintText(tool){
+  if (!tool) return;
   const fa = state.lang==="fa";
-  const t = { line: fa?"روی نقشه کلیک کنید تا مسیر اندازه‌گیری شود. دوبار کلیک = پایان.":"Click to add points. Double-click to finish.",
-              area: fa?"روی نقشه کلیک کنید تا چندضلعی ساخته شود. دوبار کلیک = پایان.":"Click to add polygon points. Double-click to finish.",
+  const t = { line: fa?"روی نقشه کلیک کنید تا مسیر اندازه‌گیری شود. برای ختم، دوبار کلیک کنید یا «پایان» را بزنید.":"Click to add points. Double-click or press Finish to end.",
+              area: fa?"روی نقشه کلیک کنید تا چندضلعی ساخته شود. برای ختم، دوبار کلیک کنید یا «پایان» را بزنید.":"Click to add corners. Double-click or press Finish to end.",
               aoi:  fa?"بکشید تا یک مستطیل محدوده ترسیم شود.":"Drag to draw a rectangle AOI." }[tool];
-  document.getElementById("toolHintText").textContent = t;
+  document.getElementById("toolHintText").textContent = state.tool ? t : "";     // drawing is over: show only the result
 }
 function stopTool(){
   state.tool = null;
   map.off("click", toolClick);
   map.off("dblclick", toolDblClick);
   map.off("mousedown", aoiDown);
+  map.off("touchstart", aoiDown);
+  map.getCanvas().style.touchAction = "";
+  document.getElementById("toolFinish").classList.add("hidden");
   map.dragPan.enable();
   map.doubleClickZoom.enable();
   map.getCanvas().style.cursor = "";
   document.querySelectorAll(".tool-btn").forEach(b=> b.classList.remove("active"));
+  setHintText(sketch.type);
 }
 function clearTool(){
   stopTool();
+  sketch.type = null;
   sketch.coords = [];
+  document.getElementById("toolResult").textContent = "";
+  document.getElementById("toolExport").classList.add("hidden");
   state.aoiGeoJSON = null;
   if (map.getSource("sketch-src")) map.getSource("sketch-src").setData(emptyFC());
   document.getElementById("toolHint").classList.add("hidden");
@@ -673,36 +745,38 @@ function toolDblClick(e){
   stopTool();
 }
 function updateMeasureResult(){
-  const pts = sketch.coords;
+  const pts = sketch.coords, fa = state.lang==="fa";
   let txt = "";
-  if (state.tool==="line" && pts.length>=2){
-    const km = turf.length(turf.lineString(pts), {units:"kilometers"});
-    txt = (state.lang==="fa"?"طول: ":"Length: ") + fmtLen(km);
-  } else if (state.tool==="area" && pts.length>=3){
-    txt = (state.lang==="fa"?"مساحت: ":"Area: ") + fmtArea(turf.area(turf.polygon([pts.concat([pts[0]])])));
-  }
+  if (sketch.type==="line" && pts.length>=2)      txt = (fa?"طول: ":"Length: ") + fmtLen(lengthKm(pts));
+  else if (sketch.type==="area" && pts.length>=3) txt = (fa?"مساحت: ":"Area: ") + fmtArea(ringArea(pts.concat([pts[0]])));
+  else if (state.aoiGeoJSON)                      txt = (fa?"مساحت محدوده: ":"AOI area: ") + fmtArea(ringArea(state.aoiGeoJSON.geometry.coordinates[0]));
   document.getElementById("toolResult").textContent = txt;
 }
 
+// works with a mouse and with a finger
 let aoiStart = null;
 function aoiDown(e){
+  if (e.originalEvent.touches && e.originalEvent.touches.length > 1) return;    // two fingers = zooming
   aoiStart = [e.lngLat.lng, e.lngLat.lat];
-  sketch.dragging = true;
+  state.aoiGeoJSON = null;
   map.on("mousemove", aoiMove);
-  map.once("mouseup", aoiUp);
+  map.on("touchmove", aoiMove);
+  window.addEventListener("mouseup", aoiUp);                                    // on window: the drag may end outside the map
+  window.addEventListener("touchend", aoiUp);
+  window.addEventListener("touchcancel", aoiUp);
 }
 function aoiMove(e){
-  if (!sketch.dragging) return;
   state.aoiGeoJSON = bboxPoly(aoiStart, [e.lngLat.lng, e.lngLat.lat]);
   refreshSketchLayers();
+  updateMeasureResult();
 }
-function aoiUp(e){
-  sketch.dragging = false;
+function aoiUp(){
   map.off("mousemove", aoiMove);
-  state.aoiGeoJSON = bboxPoly(aoiStart, [e.lngLat.lng, e.lngLat.lat]);
-  refreshSketchLayers();
-  document.getElementById("toolResult").textContent =
-    (state.lang==="fa"?"مساحت محدوده: ":"AOI area: ") + fmtArea(turf.area(state.aoiGeoJSON));
+  map.off("touchmove", aoiMove);
+  window.removeEventListener("mouseup", aoiUp);
+  window.removeEventListener("touchend", aoiUp);
+  window.removeEventListener("touchcancel", aoiUp);
+  if (!state.aoiGeoJSON) return;                                                // a click without dragging: keep waiting
   document.getElementById("toolExport").classList.remove("hidden");
   stopTool();
 }
@@ -715,8 +789,8 @@ function bboxPoly(a,b){
 
 document.querySelectorAll(".tool-btn").forEach(b=> b.onclick = ()=> startTool(b.dataset.tool));
 document.getElementById("toolFinish").onclick = ()=>{
-  if (state.tool && state.tool!=="aoi" && sketch.coords.length) updateMeasureResult();
-  stopTool();
+  const need = sketch.type==="area" ? 3 : 2;
+  sketch.coords.length < need ? clearTool() : stopTool();
 };
 document.getElementById("toolCancel").onclick = clearTool;
 document.getElementById("toolExport").onclick = ()=>{
@@ -729,6 +803,44 @@ map.on("mousemove", (e)=>{
 });
 
 /* ---------- helpers ---------- */
+const RAD = Math.PI/180, EARTH = 6371008.8;   // metres
+// length of a path in km (haversine)
+function lengthKm(pts){
+  let m = 0;
+  for (let i=1; i<pts.length; i++){
+    const [x1,y1] = pts[i-1], [x2,y2] = pts[i];
+    const h = Math.sin((y2-y1)*RAD/2)**2 + Math.cos(y1*RAD)*Math.cos(y2*RAD)*Math.sin((x2-x1)*RAD/2)**2;
+    m += 2*EARTH*Math.asin(Math.sqrt(h));
+  }
+  return m/1000;
+}
+// area of a closed ring in m² (on the sphere)
+function ringArea(ring){
+  let s = 0;
+  for (let i=1; i<ring.length; i++){
+    const [x1,y1] = ring[i-1], [x2,y2] = ring[i];
+    s += (x2-x1)*RAD*(2 + Math.sin(y1*RAD) + Math.sin(y2*RAD));
+  }
+  return Math.abs(s*EARTH*EARTH/2);
+}
+// [[west,south],[east,north]] of a GeoJSON collection
+function bboxOf(fc){
+  const b = [[Infinity,Infinity],[-Infinity,-Infinity]];
+  const walk = (c)=>{
+    if (typeof c[0] !== "number") return c.forEach(walk);
+    b[0][0]=Math.min(b[0][0],c[0]); b[0][1]=Math.min(b[0][1],c[1]);
+    b[1][0]=Math.max(b[1][0],c[0]); b[1][1]=Math.max(b[1][1],c[1]);
+  };
+  fc.features.forEach(f=> f.geometry && walk(f.geometry.coordinates));
+  return isFinite(b[0][0]) ? b : null;
+}
+// short message at the bottom of the map
+let toastTimer;
+function toast(text){
+  const el = document.getElementById("toast");
+  el.textContent = text; el.classList.remove("hidden");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=> el.classList.add("hidden"), 5000);
+}
 const fmtLen = (km)=> km<1 ? Math.round(km*1000)+" m" : km.toFixed(2)+" km";
 function fmtArea(m2){
   if (m2 < 1e4) return Math.round(m2)+" m²";
@@ -745,16 +857,11 @@ function downloadJSON(obj, name){
 const esc = (s)=> String(s).replace(/[&<>"]/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
 /* ---------- 10. UI wiring ---------- */
-// intro exists only on index.html; main.html has no #introBtn → guard it or the script throws
-const introBtn = document.getElementById("introBtn");
-if (introBtn) introBtn.onclick = ()=>{
-  document.getElementById("intro").classList.add("hidden");
-  setTimeout(()=> map.resize(), 350);
-};
-const hideLoading = ()=> document.getElementById("loading").classList.add("hidden");
-map.on("load", ()=>{ hideLoading(); buildCatalog(); buildActiveLayers(); });
-map.on("idle", hideLoading);
-setTimeout(hideLoading, 5000);
+function hideLoading(){ document.getElementById("loading").classList.add("hidden"); }
+setTimeout(hideLoading, 4000);        // the panel is usable even if the basemap is slow
+// small screens: start with the map credits folded away
+if (window.matchMedia("(max-width:820px)").matches)
+  map.once("idle", ()=>{ const a = document.querySelector(".maplibregl-ctrl-attrib"); if (a){ a.classList.remove("maplibregl-compact-show"); a.removeAttribute("open"); } });
 
 document.getElementById("sidebarToggle").onclick = ()=>{
   document.getElementById("sidebar").classList.toggle("collapsed");
@@ -784,11 +891,20 @@ function buildGallery(){
 function switchBasemap(k){
   if (k===state.basemap){ gal.classList.add("hidden"); return; }
   state.basemap = k;
-  map.setStyle(BASEMAPS[k].style);
+  styleReady = false;
+  map.setStyle(BASEMAPS[k].style, { diff:false });
   buildGallery();
   gal.classList.add("hidden");
 }
 document.getElementById("basemapBtn").onclick = ()=>{ buildGallery(); gal.classList.toggle("hidden"); };
 
+// Escape closes whatever is open, one thing at a time
+document.addEventListener("keydown", (e)=>{
+  if (e.key !== "Escape") return;
+  if (state.tool || sketch.type) clearTool();
+  else if (!gal.classList.contains("hidden")) gal.classList.add("hidden");
+  else if (state.detail) closeDetail();
+  else hideInfo();
+});
+
 applyI18n();
-buildGallery();
