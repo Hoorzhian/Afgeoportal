@@ -57,7 +57,8 @@ const DATA_BASE = "display/";     // local: map files live in ./display/  — sw
 const DL_BASE   = "load/";        // local: download zips live in ./load/ — swap for "https://github.com/<user>/<repo>/releases/latest/download/"
 
 const isURL = (p)=> /^https?:\/\//i.test(p);
-const DATA  = (p)=> isURL(p) ? p : DATA_BASE + p;           // resolve a display file
+const DATA_V = "2";          // raise this whenever a file in display/ changes, so browsers do not reuse the old one
+const DATA  = (p)=> isURL(p) ? p : DATA_BASE + p + "?v=" + DATA_V;   // resolve a display file
 const DL    = (name)=> isURL(name) ? name : DL_BASE + name; // resolve a download
 const KBOUNDS = [68.85, 34.30, 69.55, 34.75];   // Kabul extent
 
@@ -201,15 +202,25 @@ const active = new Map();
 let layerSeq = 0;
 const pending = new Set();   // entries whose layer is being fetched/added RIGHT NOW (in-flight)
 
-// resolves once the source's tiles/data are actually loaded on screen
+// resolves once the layer's data has really arrived for the area on screen.
+// "source loaded" alone is not enough: it is also true before the first tile has been requested.
 function whenSourceLoaded(srcId){
-  return new Promise(resolve=>{
-    if (map.getSource(srcId) && map.isSourceLoaded(srcId)) return resolve();
-    const check = (e)=>{
-      if (e.sourceId === srcId && map.isSourceLoaded(srcId)){ map.off("sourcedata", check); resolve(); }
+  return new Promise((resolve, reject)=>{
+    let gotTile = false;
+    const finish = (err)=>{
+      map.off("sourcedata", onData); map.off("moveend", check); map.off("idle", done); map.off("error", onError);
+      clearTimeout(timer);
+      err ? reject(err) : resolve();
     };
-    map.on("sourcedata", check);
-    setTimeout(()=>{ map.off("sourcedata", check); resolve(); }, 15000);  // safety: never stick on "Adding…" forever
+    const done  = ()=> finish();
+    const check = ()=>{ if (!map.getSource(srcId) || (gotTile && !map.isMoving() && map.isSourceLoaded(srcId))) finish(); };
+    const onData  = (e)=>{ if (e.sourceId !== srcId) return; if (e.tile) gotTile = true; check(); };
+    const onError = (e)=>{ if (e.sourceId === srcId) finish(e.error || new Error("tiles failed")); };
+    const timer = setTimeout(done, 45000);          // never stay on "Adding…" forever
+    map.on("sourcedata", onData);
+    map.on("moveend", check);
+    map.on("idle", done);
+    map.on("error", onError);
   });
 }
 
