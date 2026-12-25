@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>afgeohub map: free GIS data for Kabul by Ahmad Mobasher Zhian</title>
+<meta name="description" content="Free map of Kabul by Ahmad Mobasher Zhian. Look at boundaries, blocks, parcels, streets, BRT and zoning, then download them.">
+<meta name="author" content="Ahmad Mobasher Zhian">
+<link rel="canonical" href="https://www.spatialwhere.com/afgeohub/map">
+<meta name="theme-color" content="#1F3C88">
+<meta property="og:title" content="afgeohub map: free GIS data for Kabul by Ahmad Mobasher Zhian">
+<meta property="og:description" content="Look at the data, measure it and download it for free.">
+<meta property="og:image" content="https://www.spatialwhere.com/afgeohub/img/cover.jpg">
+<link rel="icon" type="image/svg+xml" href="/afgeohub/img/logo.svg">
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link href="/afgeohub/vendor/maplibre-gl.css?v=4.7.1" rel="stylesheet">
+<link href="/afgeohub/map/map.css?v=1" rel="stylesheet">
+<script src="/afgeohub/vendor/maplibre-gl.js?v=4.7.1" defer></script>
+<script src="/afgeohub/vendor/pmtiles.js?v=3.2.1" defer></script>
+<script src="/afgeohub/map/app.js?v=1" defer></script>
+</head>
+<body>
+
+<!-- ===== Loading overlay ===== -->
+<div id="loading"><div class="spinner"></div></div>
+
+<!-- ===== Top bar ===== -->
+<div id="topbar">
+  <button id="sidebarToggle" class="icon-btn" title="Toggle panel" data-en-t="Show or hide the panel" data-fa-t="نمایش یا پنهان کردن پنل">&#9776;</button>
+  <a class="top-brand" href="/afgeohub" title="afgeohub home" data-en-t="afgeohub home" data-fa-t="صفحهٔ اصلی افگ‌جیوهاب"><img src="/afgeohub/img/logo.svg" alt="" width="30" height="30">afgeohub</a>
+  <div class="top-spacer"></div>
+  <button id="basemapBtn" class="icon-btn" title="Basemap" data-en-t="Change the basemap" data-fa-t="تغییر نقشهٔ پایه"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
+  <div class="lang-switch">
+    <button data-lang="en" class="active">EN</button>
+    <button data-lang="fa">دری</button>
+  </div>
+</div>
+
+<!-- ===== App body ===== -->
+<div id="app">
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="tabs">
+      <button class="tab active" data-tab="catalog" data-en="Catalog" data-fa="فهرست">Catalog</button>
+      <button class="tab" data-tab="layers" data-en="Layers" data-fa="لایه‌ها">Layers</button>
+      <button class="tab" data-tab="about" data-en="About" data-fa="درباره">About</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-catalog">
+      <div class="search-wrap">
+        <input id="search" type="text" placeholder="Search datasets…" data-en-ph="Search datasets…" data-fa-ph="جستجوی داده‌ها…">
+      </div>
+      <div id="catalog"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-layers">
+      <div class="panel-hint" data-en="Active layers on the map. Toggle, fade, reorder." data-fa="لایه‌های فعال روی نقشه. روشن/خاموش، شفافیت، ترتیب.">Active layers on the map. Toggle, fade, reorder.</div>
+      <div id="activeLayers"><div class="empty" data-en="No layers added yet." data-fa="هنوز لایه‌ای افزوده نشده.">No layers added yet.</div></div>
+    </div>
+
+    <div class="tab-panel" id="tab-about">
+      <h3 data-en="About afgeohub" data-fa="درباره افگ‌جیوهاب">About afgeohub</h3>
+      <p data-en="Good spatial data on Afghanistan is hard to find. afgeohub puts it on one map, so you can look at it, measure it and download it for free." data-fa="پیدا کردن دادهٔ مکانی خوب در افغانستان آسان نیست. افگ‌جیوهاب این داده‌ها را روی یک نقشه جمع کرده است تا آن‌ها را ببینید، اندازه‌گیری کنید و رایگان دانلود کنید.">Good spatial data on Afghanistan is hard to find. afgeohub puts it on one map, so you can look at it, measure it and download it for free.</p>
+      <h4 data-en="Tools" data-fa="ابزارها">Tools</h4>
+      <ul class="about-list">
+        <li data-en="Click a street, a block or a zone to read its details" data-fa="برای شناسایی، روی هر عارضه کلیک کنید">Click a street, a block or a zone to read its details</li>
+        <li data-en="Measure distance and area" data-fa="اندازه‌گیری فاصله و مساحت">Measure distance and area</li>
+        <li data-en="Draw a box around your study area and save it as GeoJSON" data-fa="ترسیم محدودهٔ موردنظر و خروجی GeoJSON">Draw a box around your study area and save it as GeoJSON</li>
+      </ul>
+      <div class="about-credit">
+        <strong>Ahmad Mobasher Zhian</strong>
+        <span data-en="Founder and lead developer, Kabul, Afghanistan" data-fa="احمد مبشر ژیان، توسعه‌دهنده و بنیان‌گذار، کابل، افغانستان">Founder and lead developer, Kabul, Afghanistan</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Map + overlays -->
+  <div id="map-wrap">
+    <div id="map"></div>
+
+    <!-- Basemap gallery -->
+    <div id="basemapGallery" class="hidden"></div>
+
+    <!-- Custom tools toolbar -->
+    <div id="mapTools">
+      <button class="tool-btn" data-tool="line" title="Measure distance" data-en-t="Measure distance" data-fa-t="اندازه‌گیری فاصله"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg></button>
+      <button class="tool-btn" data-tool="area" title="Measure area" data-en-t="Measure area" data-fa-t="اندازه‌گیری مساحت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8 14 4l6 8-5 8-10-2Z"/></svg></button>
+      <button class="tool-btn" data-tool="aoi" title="Draw area of interest" data-en-t="Draw AOI" data-fa-t="ترسیم محدوده"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" stroke-dasharray="4 3.2"/></svg></button>
+    </div>
+
+    <!-- Tool hint / result banner -->
+    <div id="toolHint" class="hidden">
+      <span id="toolHintText"></span>
+      <span id="toolResult"></span>
+      <button id="toolExport" class="mini-btn hidden" data-en="Export GeoJSON" data-fa="خروجی GeoJSON">Export GeoJSON</button>
+      <button id="toolFinish" class="mini-btn" data-en="Finish" data-fa="پایان">Finish</button>
+      <button id="toolCancel" class="mini-btn ghost" data-en="Cancel" data-fa="لغو">Cancel</button>
+    </div>
+
+    <!-- Identify / feature info -->
+    <div id="infoPanel" class="hidden">
+      <div class="info-head">
+        <span data-en="Feature info" data-fa="اطلاعات عارضه">Feature info</span>
+        <button id="infoClose" class="icon-btn sm" data-en-t="Close" data-fa-t="بستن">&times;</button>
+      </div>
+      <div id="infoBody"></div>
+    </div>
+
+    <!-- Dataset detail / download hub -->
+    <div id="detailPanel" class="hidden">
+      <div class="detail-head">
+        <h3 id="detailTitle"></h3>
+        <button id="detailClose" class="icon-btn sm" data-en-t="Close" data-fa-t="بستن">&times;</button>
+      </div>
+      <div id="detailBody"></div>
+    </div>
+
+    <!-- Coordinate readout -->
+    <div id="toast" class="hidden" role="status"></div>
+    <div id="coordbar"><span id="coordText"></span></div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,119 @@
+/* afgeohub brand: a survey map sheet in Afghan lapis blue. */
+@font-face { font-family: "Libre Franklin"; src: url("fonts/libre-franklin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("fonts/vazirmatn-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Vazirmatn"; src: url("fonts/vazirmatn-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+
+:root {
+  --lapis: #1F3C88;      /* name, links, buttons */
+  --contour: #A65E2E;    /* contour brown: rules and small marks */
+  --built: #F0D9D3;      /* built-up pink */
+  --veg: #EDF3E6;        /* vegetation green, for bands */
+  --ink: #222222;
+  --quiet: #55585E;
+  --line: #C9CCD1;
+  --gap: clamp(20px, 4vw, 56px);
+  --side: max(var(--gap), calc((100vw - 1360px) / 2));   /* same left and right edge on every page */
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #fff; color: var(--ink); font: 400 17px/1.55 "Libre Franklin", "Vazirmatn", system-ui, sans-serif; }
+a { color: var(--lapis); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 3px solid var(--contour); outline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { margin: 0; line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 3.7vw, 3.4rem); font-weight: 800; }
+h2 { font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 750; }
+h3 { margin: 40px 0 0; font-size: 1.15rem; font-weight: 700; color: var(--contour); letter-spacing: 0; }
+[lang="fa-AF"] { font-family: "Vazirmatn", system-ui, sans-serif; letter-spacing: 0; line-height: 1.9; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 12px; top: 12px; z-index: 9; padding: 8px 14px; background: #fff; }
+
+/* top bar, closed by the double line that frames a map sheet */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px var(--side); border-bottom: 4px double var(--ink); }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 1.55rem; font-weight: 800; letter-spacing: -.03em; text-decoration: none; color: var(--ink); }
+.top nav { display: flex; gap: clamp(16px, 3vw, 34px); }
+.top nav a { padding: 8px 0; font-weight: 600; text-decoration: none; color: var(--ink); }
+.top nav a:hover { color: var(--lapis); text-decoration: underline; }
+
+/* opening: title block beside the Kabul sheet */
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: var(--gap); align-items: center; padding: var(--gap) 0 var(--gap) var(--side); }
+.title-block p { max-width: 34em; margin: 20px 0 0; font-size: 1.12rem; color: var(--quiet); }
+.title-block .fa { padding-top: 18px; border-top: 1px solid var(--line); color: var(--ink); font-size: 1.05rem; }
+.sheet { margin: 0; }
+.sheet figcaption { max-width: 44em; padding: 8px var(--gap) 0 24px; font-size: .9rem; color: var(--quiet); }
+.record .sheet img { border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 4px; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
+.button { display: inline-block; padding: 13px 22px; border: 2px solid var(--lapis); background: var(--lapis); color: #fff; font-size: 1rem; font-weight: 650; line-height: 1.25; text-decoration: none; }
+.button:hover { background: #16306F; border-color: #16306F; }
+.button.plain { background: #fff; color: var(--lapis); }
+.button.plain:hover { background: var(--veg); }
+
+.wrap { padding: 56px var(--side); }
+.wrap.first { padding-top: 30px; }
+.lead { max-width: 40em; margin: 14px 0 0; font-size: 1.12rem; color: var(--quiet); }
+.crumbs { margin: 0 0 22px; font-size: .95rem; color: var(--quiet); }
+
+/* the data, as an index of sheets */
+.index { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.index thead { font-size: .9rem; color: var(--quiet); }
+.index thead th { padding: 6px 18px 6px 0; text-align: left; font-weight: 500; }
+.index tbody tr { border-top: 1px solid var(--line); }
+.index tbody tr:last-child { border-bottom: 1px solid var(--line); }
+.index tbody tr:hover { background: var(--veg); }
+.index tbody th, .index tbody td { padding: 14px 18px 14px 0; text-align: left; vertical-align: middle; }
+.index .thumb { width: 150px; }
+.index .thumb img { width: 132px; border: 1px solid var(--ink); }
+.index tbody th { font-weight: 400; }
+.index tbody th a { font-size: 1.15rem; font-weight: 700; }
+.index tbody th span { display: block; max-width: 38em; margin-top: 3px; font-size: 1rem; color: var(--quiet); }
+.index .src { width: 190px; }
+.index .size { width: 100px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.index b { display: none; }
+
+/* one dataset */
+.record { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); margin: 32px 0 64px; padding-left: 6px; }
+.record h2 { margin: 32px 0 8px; font-size: 1.25rem; }
+.record .buttons { margin-top: 0; }
+.about-data { margin: 28px 0 0; font-size: 1.12rem; max-width: 40em; }
+.record .fa { margin-top: 24px; padding-top: 6px; border-top: 1px solid var(--line); }
+.record .fa h2 { margin: 12px 0 4px; }
+.record .fa p { margin: 0; }
+dl { margin: 0; }
+dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+dl div:last-child { border-bottom: 1px solid var(--line); }
+dt { color: var(--quiet); overflow-wrap: anywhere; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.cite { margin: 0; padding: 14px 16px; background: var(--veg); font-size: .98rem; overflow-wrap: anywhere; }
+
+.about { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px var(--gap); }
+.about p { max-width: 38em; margin: 0 0 16px; font-size: 1.12rem; }
+
+/* the foot of the page, like the margin notes under a map sheet */
+.collar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px var(--gap); margin-top: 30px; padding: 26px var(--side) 40px; border-top: 4px double var(--ink); font-size: .95rem; color: var(--quiet); }
+.collar p { margin: 0; }
+.collar strong { color: var(--ink); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; padding: 28px 0 0; gap: 28px; }
+  .title-block { padding: 0 var(--gap); }
+  .sheet figcaption { padding-left: var(--gap); }
+  .hero .sheet img { width: 128%; max-width: none; }
+  .hero .sheet { overflow: hidden; }
+  .record, .about, .collar { grid-template-columns: 1fr; }
+  .record { margin-bottom: 44px; }
+  .wrap { padding-block: 44px; }
+}
+@media (max-width: 700px) {
+  .logo { font-size: 1.3rem; }
+  .logo img { width: 32px; height: 32px; }
+  .index thead { display: none; }
+  .index tbody tr { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 2px 14px; padding: 14px 0; }
+  .index tbody th, .index tbody td { padding: 0; }
+  .index .thumb { grid-row: 1 / 4; width: auto; }
+  .index .thumb img { width: 96px; height: 80px; object-fit: cover; }
+  .index .src, .index .size { width: auto; font-size: .93rem; color: var(--quiet); }
+  .index b { display: inline; font-weight: 500; }
+}
