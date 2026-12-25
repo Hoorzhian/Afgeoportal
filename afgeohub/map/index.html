@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#1F3C88">
 <meta property="og:title" content="afgeohub map: free GIS data for Kabul by Ahmad Mobasher Zhian">
 <meta property="og:description" content="Look at the data, measure it and download it for free.">
-<meta property="og:image" content="https://www.spatialwhere.com/afgeohub/img/cover.jpg">
-<link rel="icon" type="image/svg+xml" href="/afgeohub/img/logo.svg">
+<meta property="og:image" content="https://www.spatialwhere.com/afgeohub/img/cover.jpg?v=2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231f3c88'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link href="/afgeohub/vendor/maplibre-gl.css?v=4.7.1" rel="stylesheet">
-<link href="/afgeohub/map/map.css?v=1" rel="stylesheet">
+<link href="/afgeohub/map/map.css?v=2" rel="stylesheet">
 <script src="/afgeohub/vendor/maplibre-gl.js?v=4.7.1" defer></script>
 <script src="/afgeohub/vendor/pmtiles.js?v=3.2.1" defer></script>
-<script src="/afgeohub/map/app.js?v=1" defer></script>
+<script src="/afgeohub/map/app.js?v=2" defer></script>
 </head>
 <body>
 
@@ -26,10 +26,11 @@
 
 <!-- ===== Top bar ===== -->
 <div id="topbar">
+  <a href="/afgeohub" class="icon-btn" title="Home" data-en-t="Home" data-fa-t="صفحهٔ اصلی" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">&#8962;</a>
   <button id="sidebarToggle" class="icon-btn" title="Toggle panel" data-en-t="Show or hide the panel" data-fa-t="نمایش یا پنهان کردن پنل">&#9776;</button>
-  <a class="top-brand" href="/afgeohub" title="afgeohub home" data-en-t="afgeohub home" data-fa-t="صفحهٔ اصلی افگ‌جیوهاب"><img src="/afgeohub/img/logo.svg" alt="" width="30" height="30">afgeohub</a>
+  <a class="top-brand" href="/afgeohub">afgeohub</a>
   <div class="top-spacer"></div>
-  <button id="basemapBtn" class="icon-btn" title="Basemap" data-en-t="Change the basemap" data-fa-t="تغییر نقشهٔ پایه"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
+  <button id="basemapBtn" class="icon-btn" title="Basemap" data-en-t="Change the basemap" data-fa-t="تغییر نقشهٔ پایه">&#9635;</button>
   <div class="lang-switch">
     <button data-lang="en" class="active">EN</button>
     <button data-lang="fa">دری</button>
@@ -84,9 +85,9 @@
 
     <!-- Custom tools toolbar -->
     <div id="mapTools">
-      <button class="tool-btn" data-tool="line" title="Measure distance" data-en-t="Measure distance" data-fa-t="اندازه‌گیری فاصله"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg></button>
-      <button class="tool-btn" data-tool="area" title="Measure area" data-en-t="Measure area" data-fa-t="اندازه‌گیری مساحت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8 14 4l6 8-5 8-10-2Z"/></svg></button>
-      <button class="tool-btn" data-tool="aoi" title="Draw area of interest" data-en-t="Draw AOI" data-fa-t="ترسیم محدوده"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" stroke-dasharray="4 3.2"/></svg></button>
+      <button class="tool-btn" data-tool="line" title="Measure distance" data-en-t="Measure distance" data-fa-t="اندازه‌گیری فاصله">&#128207;</button>
+      <button class="tool-btn" data-tool="area" title="Measure area" data-en-t="Measure area" data-fa-t="اندازه‌گیری مساحت">&#9633;</button>
+      <button class="tool-btn" data-tool="aoi" title="Draw area of interest" data-en-t="Draw AOI" data-fa-t="ترسیم محدوده">&#9641;</button>
     </div>
 
     <!-- Tool hint / result banner -->
@@ -118,7 +119,7 @@
 
     <!-- Coordinate readout -->
     <div id="toast" class="hidden" role="status"></div>
-    <div id="coordbar"><span id="coordText"></span></div>
+    <div id="coordbar"><span id="coordText">-</span></div>
   </div>
 </div>
 </body>

@@ -323,7 +323,7 @@ function drawRec(rec){
   if (e.tiled){
     if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"vector", url:"pmtiles://"+DATA(e.file), attribution });
     if (!map.getLayer(rec.layerId)){
-      const c = e.color || "#1f5130";
+      const c = e.color || "#1f3c88";
       if (rec.geom === "line"){
         map.addLayer({ id:rec.layerId, type:"line", source:rec.srcId, "source-layer":e.sourceLayer,
           layout:{ "line-cap":"round", "line-join":"round" },
@@ -343,7 +343,7 @@ function drawRec(rec){
 
   if (!map.getSource(rec.srcId)) map.addSource(rec.srcId, { type:"geojson", data:rec.data, attribution });
   if (!map.getLayer(rec.layerId)){
-    const c = e.color || "#1f5130";
+    const c = e.color || "#1f3c88";
     let layer;
     if (rec.geom === "fill"){
       layer = { id:rec.layerId, type:"fill", source:rec.srcId,

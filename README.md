@@ -14,7 +14,7 @@ Live: https://www.spatialwhere.com/afgeohub
 | `afgeohub/map/` | The map: `index.html`, `app.js`, `map.css` |
 | `display/` | Light files that the map draws |
 | `load/` | ZIP files that people download |
-| `afgeohub/img/` | Logo and pictures |
+| `afgeohub/img/` | Pictures |
 
 The pages in `afgeohub/kabul/` and `afgeohub/index.html` are written by `build.py`. Do not edit them by hand.
 

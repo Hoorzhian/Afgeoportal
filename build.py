@@ -14,7 +14,7 @@ from datasets import CITIES
 OUT = Path(__file__).parent / "afgeohub"
 SITE = "https://www.spatialwhere.com"      # the domain that shows afgeohub
 BASE = "/afgeohub"                          # the folder on that domain
-VERSION = "1"                               # raise it when brand.css or a picture changes
+VERSION = "3"                               # raise it when brand.css or a picture changes
 AUTHOR = "Ahmad Mobasher Zhian"
 AUTHOR_FA = "احمد مبشر ژیان"
 PORTFOLIO = f"{SITE}/portfolio/mobasher-zhian"
@@ -55,7 +55,18 @@ def save(url, html):
     (folder / "index.html").write_text(html, encoding="utf-8")
 
 # ---------- the frame around every page ----------
+ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg>'
+SAVE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/></svg>'
+ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231f3c88'/%3E%3C/svg%3E"
+MAP_BUTTON = f'<a class="button" href="{BASE}/map">Open the map{ARROW}</a>'
+
+def nav_link(url, name, current):
+    here = ' aria-current="page"' if url == current else ""
+    return f'<a href="{url}"{here}>{name}</a>'
+
 def page(url, title, description, body, image="cover", extra=""):
+    menu = "".join(nav_link(u, n, url) for u, n in [(BASE, "Home"), (f"{BASE}/kabul", "Data"), (f"{BASE}/map", "Map")])
+    profiles = "".join(f'<a href="{u}">{n}</a>' for n, u in PROFILES.items())
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -72,86 +83,82 @@ def page(url, title, description, body, image="cover", extra=""):
 <meta property="og:description" content="{e(description)}">
 <meta property="og:image" content="{SITE}{picture(image)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1F3C88">
-<link rel="icon" type="image/svg+xml" href="{BASE}/img/logo.svg">
-<link rel="preload" href="{BASE}/fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#1f3c88">
+<link rel="icon" href="{ICON}">
+<link rel="preload" href="{BASE}/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{BASE}/brand.css?v={VERSION}">
 {extra}
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<header class="top">
-  <a class="logo" href="{BASE}"><img src="{BASE}/img/logo.svg" alt="" width="38" height="38">afgeohub</a>
-  <nav aria-label="Main">
-    <a href="{BASE}/kabul">Data</a>
-    <a href="{BASE}/map">Map</a>
-    <a href="{BASE}#about">About</a>
-  </nav>
-</header>
+<div class="topline"><div class="shell"><span>Free geospatial data for Afghanistan</span><a href="{PORTFOLIO}">By {AUTHOR}</a></div></div>
+<header class="site-header"><div class="shell">
+  <a class="word" href="{BASE}">afgeohub</a>
+  <nav aria-label="Main">{menu}</nav>
+  {MAP_BUTTON}
+</div></header>
 <main id="main">
 {body}
 </main>
-<footer class="collar">
-  <p><strong>afgeohub</strong> is made in Kabul by <a href="{PORTFOLIO}">{AUTHOR}</a>.<br><span lang="fa-AF" dir="rtl">افگ‌جیوهاب، ساختهٔ {AUTHOR_FA}، کابل</span></p>
-  <p>The maps here are for study and planning. They do not prove who owns a plot or where a legal border runs.</p>
-  <p>Found a mistake, or have data to share? <a href="mailto:hoorzhian@gmail.com">Write to Ahmad</a>.<br>Shown on <a href="{SITE}">spatialwhere.com</a>.</p>
+<footer class="site-footer">
+  <div class="shell main">
+    <div>
+      <a class="word" href="{BASE}">afgeohub</a>
+      <p>Made in Kabul by {AUTHOR}, urban planner and GIS specialist.</p>
+      <p lang="fa-AF" dir="rtl">افگ‌جیوهاب، ساختهٔ {AUTHOR_FA}، کابل</p>
+    </div>
+    <div class="links">
+      <div><b>Explore</b><a href="{BASE}/map">Map</a><a href="{BASE}/kabul">Kabul data</a><a href="{SITE}">spatialwhere</a></div>
+      <div><b>Developer</b><a href="{PORTFOLIO}">Portfolio</a>{profiles}</div>
+      <div><b>Contact</b><a href="mailto:hoorzhian@gmail.com">hoorzhian@gmail.com</a><span>Kabul, Afghanistan</span></div>
+    </div>
+  </div>
+  <div class="shell bottom"><span>© 2026 {AUTHOR}</span><span>For study and planning. The maps do not prove who owns a plot or where a legal border runs.</span></div>
 </footer>
 </body>
 </html>
 """
 
 # ---------- parts used on more than one page ----------
-def data_table(city, items):
-    rows = "".join(f"""
-    <tr>
-      <td class="thumb"><a href="{data_url(city, d)}" tabindex="-1" aria-hidden="true"><img src="{picture(d['slug'])}" alt="" width="1200" height="800" loading="lazy"></a></td>
-      <th scope="row"><a href="{data_url(city, d)}">{e(d['name'])}</a><span>{e(d['summary'])}</span></th>
-      <td class="src"><b>Source</b> {e(d['source'])}</td>
-      <td class="size"><b>Shapefile</b> {e(d['size'])}</td>
-    </tr>""" for d in items)
-    return f"""<table class="index">
-    <thead><tr><td></td><th scope="col">Dataset</th><th scope="col">Source</th><th scope="col">Shapefile</th></tr></thead>
-    <tbody>{rows}
-    </tbody>
-  </table>"""
+def hero(label, title, intro, button=""):
+    return f"""<section class="page-hero"><div class="shell">
+  <div><span class="eyebrow">{e(label)}</span><h1>{e(title)}</h1></div>
+  <div><p>{e(intro)}</p>{button}</div>
+</div></section>"""
 
-def grouped_tables(city):
-    groups = {}
-    for d in city["datasets"]:
-        groups.setdefault(d["group"], []).append(d)
-    return "".join(f'\n  <h3>{e(name)}</h3>\n  {data_table(city, items)}' for name, items in groups.items())
+def heading(label, title, side=""):
+    return f'<div class="heading"><div><span class="eyebrow">{e(label)}</span><h2>{e(title)}</h2></div><div>{side}</div></div>'
+
+def cards(city, items):
+    return '<ul class="cards">' + "".join(f"""
+  <li><a href="{data_url(city, d)}"><img src="{picture(d['slug'])}" alt="{e(d['image_alt'])}" width="1200" height="800" loading="lazy"><h3>{e(d['name'])}</h3><p>{e(d['summary'])}</p></a></li>""" for d in items) + "\n</ul>"
 
 # ---------- the pages ----------
+FEATURES = {
+    "Browse": "Search the dataset list and switch layers on and off.",
+    "Inspect": "Click any feature to see its attributes.",
+    "Measure": "Measure distance and area directly on the map.",
+    "Export": "Draw an area of interest and export it as GeoJSON.",
+    "Download": "Download the source data as Shapefile.",
+}
+
 def home():
     title = f"afgeohub: Free GIS Data for Afghanistan by {AUTHOR}"
     description = f"afgeohub is a free map and data library for Afghanistan, made in Kabul by {AUTHOR}. Download parcels, streets, BRT lines, zoning and more."
-    cities = "".join(f"""
-<section class="wrap" id="{c['slug']}">
-  <h2>{e(c['name'])}</h2>
-  <p class="lead">Kabul comes first, and other cities will follow. Open a dataset to see what is inside, where it comes from and how you may use it.</p>{grouped_tables(c)}
-</section>""" for c in CITIES)
-    profiles = ", ".join(f'<a href="{url}">{name}</a>' for name, url in PROFILES.items())
-    body = f"""<section class="hero">
-  <div class="title-block">
-    <h1>Explore free, open-access geospatial data for Afghanistan</h1>
-    <p>Look at it on the map, measure it, and take the Shapefile into your own GIS. No account needed. Made in Kabul by <a href="#about">{AUTHOR}</a>.</p>
-    <p class="buttons"><a class="button" href="{BASE}/map">Open the map</a><a class="button plain" href="{BASE}/kabul">See the data</a></p>
-    <p class="fa" lang="fa-AF" dir="rtl">دسترسی رایگان به دیتاهای مکانی، برای آموزش، تحقیق و پلانگذاری</p>
-  </div>
-  <figure class="sheet">
-    <a href="{BASE}/map" aria-label="Open the map"><img src="{picture('kabul-sheet')}" srcset="{picture('kabul-sheet-small')} 950w, {picture('kabul-sheet')} 1900w" sizes="(max-width: 900px) 100vw, 62vw" alt="Map sheet of central Kabul with districts, blocks and streets" width="1900" height="1300" fetchpriority="high"></a>
-    <figcaption>Central Kabul, drawn only from the data on afgeohub: blocks in pink, main streets in red, district lines in brown.</figcaption>
-  </figure>
+    features = "".join(f"<li><h3>{name}</h3><p>{text}</p></li>" for name, text in FEATURES.items())
+    starts = "".join(f'<p>Starting with <a class="text-link" href="{city_url(c)}">{e(c["name"])}: boundary, gozars, blocks, parcels, streets, BRT and zoning</a></p>' for c in CITIES[:1])
+    body = hero("afgeohub", "Explore free, open-access geospatial data for Afghanistan",
+                "Finding reliable spatial data in Afghanistan is hard. afgeohub gathers scarce geospatial data for Afghanistan in one place.", MAP_BUTTON) + f"""
+<section class="shell section">
+  <a class="shot" href="{BASE}/map"><img src="{picture('map')}" alt="afgeohub web map showing satellite imagery of Kabul and a list of datasets" width="1364" height="593" fetchpriority="high"></a>
 </section>
-{cities}
-<section class="wrap about" id="about">
-  <h2>Who makes afgeohub</h2>
-  <div>
-    <p>I am {AUTHOR}, an urban planner and GIS specialist in Kabul. Good spatial data on Afghanistan is hard to find, and I kept running into that in my own work. So I built afgeohub to keep what exists in one place, free for everyone.</p>
-    <p>You can see my other work in my <a href="{PORTFOLIO}">portfolio</a>, or find me on {profiles}.</p>
-    <p lang="fa-AF" dir="rtl">من {AUTHOR_FA} هستم، پلان‌گذار شهری و متخصص GIS در کابل. پیدا کردن دادهٔ مکانی خوب در افغانستان آسان نیست، به همین دلیل افگ‌جیوهاب را ساختم تا این داده‌ها در یک جا و رایگان در دسترس همه باشد.</p>
-  </div>
-</section>"""
+<section class="shell block">
+  {heading("The map", "What you can do")}
+  <ul class="features">{features}</ul>
+</section>
+<section class="shell block">{starts}</section>
+<section class="shell block dari" lang="fa-AF" dir="rtl"><h2>دسترسی رایگان به دیتاهای مکانی، برای آموزش، تحقیق و پلانگذاری</h2></section>
+<section class="shell end"><p>Developed by <a href="{PORTFOLIO}">{AUTHOR}</a></p>{MAP_BUTTON}</section>"""
     catalog = json_ld({"@type": "DataCatalog", "name": "afgeohub", "description": description, "url": SITE + BASE, "creator": PERSON})
     save(BASE, page(BASE, title, description, body, extra=catalog))
 
@@ -159,11 +166,11 @@ def city_page(city):
     url = city_url(city)
     title = f"{city['name']} GIS Data: Free Shapefiles | afgeohub by {AUTHOR}"
     description = f"Free GIS data for {city['name']}, Afghanistan: parcels, blocks, gozars, streets, BRT and zoning as Shapefiles. Prepared for afgeohub by {AUTHOR}."
-    body = f"""<section class="wrap first">
-  <p class="crumbs"><a href="{BASE}">afgeohub</a> / {e(city['name'])}</p>
-  <h1>Free GIS data for {e(city['name'])}</h1>
-  <p class="lead">{len(city['datasets'])} datasets, from the city boundary down to single parcels, prepared by {AUTHOR}. Look at them on the map first, then take the Shapefile.</p>
-  <p class="buttons"><a class="button" href="{BASE}/map">Open the map</a></p>{grouped_tables(city)}
+    body = hero("afgeohub", f"Free GIS data for {city['name']}, Afghanistan", f"From the city boundary down to single parcels, prepared by {AUTHOR}. Look at each dataset on the map, then take the Shapefile.", MAP_BUTTON) + f"""
+<nav class="shell crumbs" aria-label="Breadcrumb"><a href="{BASE}">afgeohub</a> / {e(city['name'])}</nav>
+<section class="shell block">
+  {heading("The data", f"{len(city['datasets'])} datasets for {city['name']}", "<p>Each page shows what the data holds, its source and its license.</p>")}
+  {cards(city, city['datasets'])}
 </section>"""
     save(url, page(url, title, description, body, extra=crumbs_ld([("afgeohub", BASE), (city["name"], url)])))
 
@@ -177,33 +184,32 @@ def dataset_page(city, d):
     facts = {**d["facts"], "Source": d["source"]}
     facts_html = "".join(f"<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>" for k, v in facts.items())
     fields_html = "".join(f"<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>" for k, v in d["fields"].items())
-    fields_block = f"<h2>Fields</h2><dl>{fields_html}</dl>" if fields_html else ""
+    fields_block = f'<h2>Main fields</h2><dl class="facts">{fields_html}</dl>' if fields_html else ""
     others = [x for x in city["datasets"] if x is not d]
     at = city["datasets"].index(d)
     others = (others[at:] + others[:at])[:3]
     west, south, east, north = d["bbox"]
-    body = f"""<article class="wrap first">
-  <p class="crumbs"><a href="{BASE}">afgeohub</a> / <a href="{city_url(city)}">{e(city['name'])}</a> / {e(d['name'])}</p>
-  <h1>{e(d['name'])}</h1>
-  <p class="lead">{e(d['summary'])}</p>
-  <div class="record">
-    <div>
-      <figure class="sheet"><img src="{picture(d['slug'])}" alt="{e(d['image_alt'])}" width="1200" height="800" fetchpriority="high"></figure>
-      <p class="about-data">{e(d['about'])}</p>
-      <div class="fa" lang="fa-AF" dir="rtl"><h2>{e(d['name_fa'])}</h2><p>{e(d['summary_fa'])}</p></div>
-    </div>
-    <div>
-      <p class="buttons"><a class="button" href="{download}" download>Download Shapefile ({e(d['size'])})</a><a class="button plain" href="{BASE}/map">Open the map</a></p>
-      <h2>Details</h2>
-      <dl>{facts_html}<div><dt>Prepared by</dt><dd><a href="{PORTFOLIO}">{AUTHOR}</a></dd></div><div><dt>License</dt><dd>{license_html}</dd></div></dl>
-      {fields_block}
-      <h2>How to cite</h2>
-      <p class="cite">Zhian, A. M. (2026). {e(d['name'])} [Data set]. afgeohub. Source: {e(d['source'])}. {SITE}{url}</p>
-    </div>
+    more = f'<a class="text-link" href="{city_url(city)}">All {e(city["name"])} datasets</a>'
+    body = hero("afgeohub dataset", d["name"], d["summary"]) + f"""
+<nav class="shell crumbs" aria-label="Breadcrumb"><a href="{BASE}">afgeohub</a> / <a href="{city_url(city)}">{e(city['name'])}</a> / {e(d['name'])}</nav>
+<section class="shell block detail">
+  <img src="{picture(d['slug'])}" alt="{e(d['image_alt'])}" width="1200" height="800" fetchpriority="high">
+  <div>
+    <h2>About this data</h2>
+    <p>{e(d['about'])}</p>
+    <div class="actions"><a class="button" href="{download}" download>Download Shapefile ({e(d['size'])}){SAVE_ICON}</a><a class="button plain" href="{BASE}/map">Open the map{ARROW}</a></div>
+    <h2>Details</h2>
+    <dl class="facts">{facts_html}<div><dt>Prepared by</dt><dd><a href="{PORTFOLIO}">{AUTHOR}</a></dd></div><div><dt>License</dt><dd>{license_html}</dd></div></dl>
+    {fields_block}
+    <h2>How to cite</h2>
+    <p>Zhian, A. M. (2026). {e(d['name'])} [Data set]. afgeohub. Source: {e(d['source'])}. {SITE}{url}</p>
   </div>
-  <h2>More data for {e(city['name'])}</h2>
-  {data_table(city, others)}
-</article>"""
+</section>
+<section class="shell block dari" lang="fa-AF" dir="rtl"><h2>{e(d['name_fa'])}</h2><p>{e(d['summary_fa'])}</p><a class="button plain" href="{download}" download>دانلود</a></section>
+<section class="shell block">
+  {heading("More data", f"More GIS data for {city['name']}", more)}
+  {cards(city, others)}
+</section>"""
     record = {
         "@type": "Dataset", "name": d["name"], "alternateName": d["name_fa"], "description": f"{d['summary']} {d['about']}",
         "url": SITE + url, "image": SITE + picture(d["slug"]), "isAccessibleForFree": True,
