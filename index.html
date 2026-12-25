@@ -3,171 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>afgeohub: free GIS data and maps for Kabul, Afghanistan</title>
-<link rel="canonical" href="https://www.spatialwhere.com/afgeo">
-<meta property="og:title" content="afgeohub: free GIS data and maps for Kabul, Afghanistan">
-<meta property="og:description" content="Discover, preview, measure and download free geospatial data in your browser.">
+<title>afgeohub map: free GIS data for Kabul</title>
+<meta name="description" content="Explore, measure and download free GIS data for Kabul: boundaries, blocks, parcels, streets, BRT and zoning.">
+<link rel="canonical" href="https://www.spatialwhere.com/afgeo/map/main.html">
+<meta name="theme-color" content="#1f5130">
+<meta property="og:title" content="afgeohub map: free GIS data for Kabul">
+<meta property="og:description" content="Explore, measure and download free GIS data for Kabul.">
 <meta property="og:image" content="https://www.spatialwhere.com/afgeo-map.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5130'/%3E%3Cpath d='M16 6a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z' fill='%23fff'/%3E%3Ccircle cx='16' cy='13' r='2.8' fill='%23e0882c'/%3E%3C/svg%3E">
-<meta name="description" content="afgeohub is an open geoportal for Afghanistan: discover, preview, measure and download free geospatial data in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500;600&family=Vazirmatn:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --paper:#d6dae7;      
-    --ink:#1b1d1a;
-    --muted:#60655d;
-    --faint:#9aa093;
-    --line:#e5e6df;
-    --accent:#236a4a;      /* deep green, nods to the app */
-    --accent2:#c06a22;     /* muted terracotta */
-    --serif:"Newsreader",Georgia,serif;
-    --sans:"Inter",system-ui,sans-serif;
-    --fa:"Vazirmatn",system-ui,sans-serif;
-    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{
-    background:var(--paper);color:var(--ink);
-    font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased;
-    text-rendering:optimizeLegibility;
-  }
-  a{color:inherit;text-decoration:none}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 32px}
-
-  /* masthead */
-  .masthead{border-bottom:1px solid var(--line)}
-  .masthead .wrap{display:flex;align-items:baseline;justify-content:space-between;padding:22px 32px}
-  .word{font-family:var(--serif);font-size:21px;font-weight:500;letter-spacing:.2px}
-  .word b{color:var(--accent);font-weight:500}
-  .mast-right{display:flex;align-items:center;gap:22px}
-  .mast-right .coord{font-family:var(--mono);font-size:11.5px;color:var(--faint);letter-spacing:.3px}
-  .mast-right a.enter{font-size:13.5px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:2px}
-  .mast-right a.enter:hover{color:var(--accent);border-color:var(--accent)}
-
-  /* hero */
-  .hero{padding:96px 0 80px;border-bottom:1px solid var(--line)}
-  .kicker{font-size:11.5px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin:0 0 30px}
-  .kicker i{font-style:normal;color:var(--accent2)}
-  h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1.05;letter-spacing:-.015em;margin:0 0 30px;max-width:14ch}
-  .hero .lede{font-size:19px;color:var(--muted);max-width:60ch;margin:0 0 14px}
-  .hero .lede-fa{font-family:var(--fa);direction:rtl;font-size:16px;color:var(--muted);max-width:60ch;margin:0 0 40px;opacity:.9}
-  .hero .lede.fa,.hero .lede-fa{font-family:var(--fa);direction:rtl;text-align:left}
-  .actions{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;gap:9px;background:var(--ink);color:var(--paper);
-    font-size:15px;font-weight:500;padding:14px 26px;border-radius:2px;transition:background .15s}
-  .btn:hover{background:var(--accent)}
-  .btn .arw{transition:transform .15s}
-  .btn:hover .arw{transform:translateX(3px)}
-  .textlink{font-size:15px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:3px}
-  .textlink:hover{color:var(--ink);border-color:var(--ink)}
-
-  /* capabilities, numbered editorial grid */
-  .section{padding:72px 0;border-bottom:1px solid var(--line)}
-  .sec-head{font-family:var(--serif);font-style:italic;font-size:15px;color:var(--muted);margin:0 0 36px}
-  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
-  .cell{padding:0 22px;border-left:1px solid var(--line)}
-  .cell:first-child{padding-left:0;border-left:0}
-  .num{font-family:var(--mono);font-size:12px;color:var(--accent2);margin:0 0 12px}
-  .cell h3{font-family:var(--serif);font-weight:500;font-size:20px;margin:0 0 8px}
-  .cell p{font-size:14px;color:var(--muted);margin:0;line-height:1.6}
-
-  /* mission pull quote */
-  .mission{padding:84px 0;border-bottom:1px solid var(--line)}
-  .mission blockquote{margin:0;max-width:24ch}
-  .mission p{font-family:var(--serif);font-weight:400;font-size:clamp(26px,3.6vw,40px);line-height:1.25;letter-spacing:-.01em;margin:0}
-  .mission .by{margin-top:28px;font-size:13.5px;color:var(--faint);font-family:var(--mono);letter-spacing:.3px}
-
-  /* footer */
-  footer{padding:40px 0 56px}
-  footer .wrap{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:12px}
-  footer .who{font-size:14px;color:var(--muted)}
-  footer .who b{color:var(--ink);font-weight:500}
-  footer .place{font-family:var(--mono);font-size:12px;color:var(--faint)}
-
-  @media(max-width:760px){
-    .grid{grid-template-columns:1fr 1fr;gap:28px 0}
-    .cell{border-left:1px solid var(--line)}
-    .cell:nth-child(odd){padding-left:0;border-left:0}
-    .hero{padding:64px 0 56px}
-    .mast-right .coord{display:none}
-  }
-  @media(max-width:460px){ .grid{grid-template-columns:1fr} .cell,.cell:nth-child(odd){padding-left:0;border-left:0} }
-</style>
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link href="vendor/maplibre-gl.css?v=4.7.1" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="styler.css?v=10" rel="stylesheet">
+<script src="vendor/maplibre-gl.js?v=4.7.1" defer></script>
+<script src="vendor/pmtiles.js?v=3.2.1" defer></script>
+<script src="app.js?v=10" defer></script>
 </head>
 <body>
 
-  <header class="masthead">
-    <div class="wrap">
-      <span class="word">afg<b>eo</b>hub</span>
-      <span class="mast-right">
-        <span class="coord">34.5281° N, 69.1723° E</span>
-        <a class="enter" href="main.html">Open the map</a>
-      </span>
+<!-- ===== Loading overlay ===== -->
+<div id="loading"><div class="spinner"></div></div>
+
+<!-- ===== Top bar ===== -->
+<div id="topbar">
+  <a href="index.html" class="icon-btn" title="Home" data-en-t="Home" data-fa-t="صفحهٔ اصلی" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">&#8962;</a>
+  <button id="sidebarToggle" class="icon-btn" title="Toggle panel" data-en-t="Show or hide the panel" data-fa-t="نمایش یا پنهان کردن پنل">&#9776;</button>
+  <div class="top-brand">afgeohub</div>
+  <div class="top-spacer"></div>
+  <button id="basemapBtn" class="icon-btn" title="Basemap" data-en-t="Change the basemap" data-fa-t="تغییر نقشهٔ پایه">&#9635;</button>
+  <div class="lang-switch">
+    <button data-lang="en" class="active">EN</button>
+    <button data-lang="fa">دری</button>
+  </div>
+</div>
+
+<!-- ===== App body ===== -->
+<div id="app">
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="tabs">
+      <button class="tab active" data-tab="catalog" data-en="Catalog" data-fa="فهرست">Catalog</button>
+      <button class="tab" data-tab="layers" data-en="Layers" data-fa="لایه‌ها">Layers</button>
+      <button class="tab" data-tab="about" data-en="About" data-fa="درباره">About</button>
     </div>
-  </header>
 
-  <main>
-    <section class="hero">
-      <div class="wrap">
-        <p class="kicker">Open geospatial data <i>·</i> Afghanistan</p>
-        <h1>The open geospatial data hub for Afghanistan</h1>
-        <p class="lede fa" lang="fa">پایگاه داده های مکانی، مختص افغانستان-برای یادگیری، تحقیق و پلانگذاری</p>
-        <p class="lede-fa" lang="fa">توسعه دهنده و بنیانگذار: احمد مبشر ژیان، کابل، افغانستان </p>
-        <div class="actions">
-          <a class="btn" href="main.html">Open the map <span class="arw">&rarr;</span></a>
-          <a class="textlink" href="#about">What is afgeohub?</a>
-        </div>
+    <div class="tab-panel active" id="tab-catalog">
+      <div class="search-wrap">
+        <input id="search" type="text" placeholder="Search datasets…" data-en-ph="Search datasets…" data-fa-ph="جستجوی داده‌ها…">
       </div>
-    </section>
-
-    <section class="section" id="about">
-      <div class="wrap">
-        <p class="sec-head">What you can do</p>
-        <div class="grid">
-          <div class="cell">
-            <p class="num">01</p>
-            <h3>Discover</h3>
-            <p>Browse a growing catalogue of open datasets, from boundaries to parcels and transport.</p>
-          </div>
-          <div class="cell">
-            <p class="num">02</p>
-            <h3>Inspect</h3>
-            <p>Click any feature to read its attributes. Toggle, fade and reorder layers freely.</p>
-          </div>
-          <div class="cell">
-            <p class="num">03</p>
-            <h3>Measure</h3>
-            <p>Measure distance and area, and draw an area of interest on the map.</p>
-          </div>
-          <div class="cell">
-            <p class="num">04</p>
-            <h3>Download</h3>
-            <p>Download the source data as Shapefile, and export your own drawn areas as GeoJSON.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="mission">
-      <div class="wrap">
-        <blockquote>
-          <p>Reliable spatial data, in the hands of the people who shape Afghan cities.</p>
-        </blockquote>
-        <p class="by">Built in Kabul, open by default.</p>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="wrap">
-      <span class="who">Lead developer: <b>Ahmad Mobasher Zhian</b></span>
-      <span class="who">Part of <a href="https://www.spatialwhere.com" style="text-decoration:underline">spatialwhere</a></span>
-      <span class="place">Kabul, Afghanistan</span>
+      <div id="catalog"></div>
     </div>
-  </footer>
 
+    <div class="tab-panel" id="tab-layers">
+      <div class="panel-hint" data-en="Active layers on the map. Toggle, fade, reorder." data-fa="لایه‌های فعال روی نقشه. روشن/خاموش، شفافیت، ترتیب.">Active layers on the map. Toggle, fade, reorder.</div>
+      <div id="activeLayers"><div class="empty" data-en="No layers added yet." data-fa="هنوز لایه‌ای افزوده نشده.">No layers added yet.</div></div>
+    </div>
+
+    <div class="tab-panel" id="tab-about">
+      <h3 data-en="About afgeohub" data-fa="درباره افگ‌جیوهاب">About afgeohub</h3>
+      <p data-en="afgeohub is an open geoportal for Afghanistan — a single place to discover, preview and download free geospatial data, and to run light analysis in the browser." data-fa="افگ‌جیوهاب یک جیوپورتال باز برای افغانستان است — جایی برای یافتن، پیش‌نمایش و دانلود دادهٔ مکانی رایگان و انجام تحلیل سبک در مرورگر.">afgeohub is an open geoportal for Afghanistan…</p>
+      <h4 data-en="Tools" data-fa="ابزارها">Tools</h4>
+      <ul class="about-list">
+        <li data-en="Click any feature to identify it" data-fa="برای شناسایی، روی هر عارضه کلیک کنید">Click any feature to identify it</li>
+        <li data-en="Measure distance and area" data-fa="اندازه‌گیری فاصله و مساحت">Measure distance and area</li>
+        <li data-en="Draw an area of interest and export it as GeoJSON" data-fa="ترسیم محدودهٔ موردنظر و خروجی GeoJSON">Draw an area of interest and export it as GeoJSON</li>
+      </ul>
+      <div class="about-credit">
+        <strong>Ahmad Mobasher Zhian</strong>
+        <span data-en="Lead Developer &amp; Founder — Kabul, Afghanistan" data-fa="توسعه‌دهنده و بنیان‌گذار — کابل، افغانستان">Lead Developer &amp; Founder — Kabul, Afghanistan</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Map + overlays -->
+  <div id="map-wrap">
+    <div id="map"></div>
+
+    <!-- Basemap gallery -->
+    <div id="basemapGallery" class="hidden"></div>
+
+    <!-- Custom tools toolbar -->
+    <div id="mapTools">
+      <button class="tool-btn" data-tool="line" title="Measure distance" data-en-t="Measure distance" data-fa-t="اندازه‌گیری فاصله">&#128207;</button>
+      <button class="tool-btn" data-tool="area" title="Measure area" data-en-t="Measure area" data-fa-t="اندازه‌گیری مساحت">&#9633;</button>
+      <button class="tool-btn" data-tool="aoi" title="Draw area of interest" data-en-t="Draw AOI" data-fa-t="ترسیم محدوده">&#9641;</button>
+    </div>
+
+    <!-- Tool hint / result banner -->
+    <div id="toolHint" class="hidden">
+      <span id="toolHintText"></span>
+      <span id="toolResult"></span>
+      <button id="toolExport" class="mini-btn hidden" data-en="Export GeoJSON" data-fa="خروجی GeoJSON">Export GeoJSON</button>
+      <button id="toolFinish" class="mini-btn" data-en="Finish" data-fa="پایان">Finish</button>
+      <button id="toolCancel" class="mini-btn ghost" data-en="Cancel" data-fa="لغو">Cancel</button>
+    </div>
+
+    <!-- Identify / feature info -->
+    <div id="infoPanel" class="hidden">
+      <div class="info-head">
+        <span data-en="Feature info" data-fa="اطلاعات عارضه">Feature info</span>
+        <button id="infoClose" class="icon-btn sm" data-en-t="Close" data-fa-t="بستن">&times;</button>
+      </div>
+      <div id="infoBody"></div>
+    </div>
+
+    <!-- Dataset detail / download hub -->
+    <div id="detailPanel" class="hidden">
+      <div class="detail-head">
+        <h3 id="detailTitle"></h3>
+        <button id="detailClose" class="icon-btn sm" data-en-t="Close" data-fa-t="بستن">&times;</button>
+      </div>
+      <div id="detailBody"></div>
+    </div>
+
+    <!-- Coordinate readout -->
+    <div id="toast" class="hidden" role="status"></div>
+    <div id="coordbar"><span id="coordText">—</span></div>
+  </div>
+</div>
 </body>
 </html>
