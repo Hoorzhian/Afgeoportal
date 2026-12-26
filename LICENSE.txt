@@ -1,0 +1,57 @@
+afgeohub
+Copyright (c) 2026 Ahmad Mobasher Zhian. All rights reserved.
+https://www.spatialwhere.com/afgeohub
+
+
+1. CODE, DESIGN AND TEXT
+
+This covers the code, page design, pictures and written text of afgeohub,
+except the third-party software and the data named below.
+
+You may read the code and learn from it.
+
+You may not copy, change, publish, sell or use it in another website or
+product without written permission from Ahmad Mobasher Zhian.
+To ask for permission, write to hoorzhian@gmail.com
+
+GitHub's Terms of Service let other GitHub users view and fork a public
+repository on GitHub. This notice gives no other rights.
+
+
+2. DATA
+
+The copyright above does not cover the datasets in "display" and "load".
+Each dataset keeps the license of its source:
+
+  Kabul Street Network
+    Contains information from OpenStreetMap, which is made available under
+    the Open Database License (ODbL).
+    https://www.openstreetmap.org/copyright
+    https://opendatacommons.org/licenses/odbl/1-0/
+
+  Kabul Parcels
+    Source: UN-Habitat. License: CC BY 4.0
+    https://creativecommons.org/licenses/by/4.0/
+
+  Kabul Gozars, Kabul Blocks, Kabul Boundary, Kabul BRT Lines, Kabul BRT Stops
+    Source: Kabul Municipality. License: CC BY 4.0
+    https://creativecommons.org/licenses/by/4.0/
+
+  Kabul District 4 Zoning, Kabul District 16 Zoning
+    (c) Kabul Municipality. Ask the municipality before you publish them again.
+
+When you use a dataset, name its source and afgeohub.
+
+
+3. THIRD-PARTY SOFTWARE AND FONTS
+
+MapLibre GL JS, PMTiles, Inter and Vazirmatn belong to their own authors and
+keep their own open-source licenses.
+
+
+4. NO WARRANTY
+
+The code and the data are provided as they are, with no promise that they are
+complete, correct or up to date. The maps are for study and planning. They do
+not prove who owns a plot or where a legal border runs.
+Ahmad Mobasher Zhian is not liable for any loss that comes from using them.
