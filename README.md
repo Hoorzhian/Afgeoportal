@@ -1,8 +1,8 @@
-# afgeohub: free GIS data and web map for Afghanistan
+# afgeohub: free geospatial data for Afghanistan (webGIS project by Ahmad MObasher Zhian)
 
-**afgeohub** is a free web map and geospatial data library for Afghanistan, starting with Kabul. You can look at land parcels, streets, city blocks, bus rapid transit (BRT) lines and zoning on one map, and download each dataset as a Shapefile. No account needed.
-
-Made in Kabul by **Ahmad Mobasher Zhian**, urban planner and GIS specialist.
+**afgeohub** is a free geospatial data hub for Afghanistan, providing access to free GIS data for Afghanistan in one place. The data can be reliably used for education, research and planning.
+ 
+developed by **Ahmad Mobasher Zhian**, urban planner and GIS specialist.
 
 **[Open the map](https://www.spatialwhere.com/afgeohub/map)** | **[See all the data](https://www.spatialwhere.com/afgeohub/kabul)** | **[Home page](https://www.spatialwhere.com/afgeohub)**
 
@@ -22,7 +22,7 @@ Made in Kabul by **Ahmad Mobasher Zhian**, urban planner and GIS specialist.
 | [Kabul District 4 Zoning](https://www.spatialwhere.com/afgeohub/kabul/zoning-district-4) | Land use plan with 1,668 zoned areas | Kabul Municipality | © Kabul Municipality |
 | [Kabul District 16 Zoning](https://www.spatialwhere.com/afgeohub/kabul/zoning-district-16) | Land use plan with 490 zoned areas | Kabul Municipality | © Kabul Municipality |
 
-Other cities in Afghanistan will follow.
+Datasets for other Afghan cities and provinces will be soon available.
 
 ## What you can do on the map
 
@@ -34,11 +34,9 @@ Other cities in Afghanistan will follow.
 
 ## دری
 
-افگ‌جیوهاب یک نقشه و کتابخانهٔ رایگان دیتاهای مکانی افغانستان است که از کابل شروع شده است: نمرات، سرک‌ها، بلاک‌ها، گذرها، خطوط بس سریع‌السیر و پلان‌های زون‌بندی. ساختهٔ احمد مبشر ژیان، کابل.
+افجیوهاب یک نقشه و کتابخانهٔ رایگان دیتاهای مکانی افغانستان است که از کابل شروع شده است: نمرات، سرک‌ها، بلاک‌ها، گذرها، خطوط بس سریع‌السیر و پلان‌های زون‌بندی. ساختهٔ احمد مبشر ژیان، کابل.
 
-## How it is built
 
-MapLibre GL JS and PMTiles draw the map in the browser. Python makes the pages. There is no server to run.
 
 | File or folder | What it is |
 |---|---|
@@ -49,14 +47,6 @@ MapLibre GL JS and PMTiles draw the map in the browser. Python makes the pages. 
 | `display/` | Light files that the map draws |
 | `load/` | ZIP files that people download |
 
-To see it on your computer, run `python serve.py` and open http://localhost:5500/afgeohub/
-
-To add a dataset:
-
-1. Put the map file in `display/` and the ZIP in `load/`.
-2. Add an `addToCatalog({...})` entry in `afgeohub/map/app.js`.
-3. Add a `dict(...)` block in `datasets.py` and a picture in `afgeohub/img/` with the same name as its `slug`.
-4. Run `python build.py`.
 
 ## How to cite
 
