@@ -1,4 +1,4 @@
-# afgeohub: free geospatial data for Afghanistan (webGIS project by Ahmad MObasher Zhian)
+# afgeohub: free geospatial data for Afghanistan (webGIS project by Ahmad Mobasher Zhian)
 
 **afgeohub** is a free geospatial data hub for Afghanistan, providing access to free GIS data for Afghanistan in one place. The data can be reliably used for education, research and planning.
  
